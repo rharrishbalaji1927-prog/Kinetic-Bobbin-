@@ -25,7 +25,7 @@
       this._receiver = { x: 940, y: 220 };
       this._threadPath = [];
       this._isAligned = false;
-      this._switchActivated = false;
+      this._lastActivatedMirror = null;
     }
 
     /**
@@ -85,22 +85,23 @@
       mirror.step = (mirror.step + 1) % 8;
       mirror.targetAngle += this._config.ROTATION_STEP_RAD;
       mirror.switchPulse = 1.0;
-      this._switchActivated = true;
+      this._lastActivatedMirror = mirror;
 
       this._recalculatePath();
       return true;
     }
 
     /**
-     * Returns true once if a mirror switch was activated since the last check.
-     * @returns {boolean}
+     * Returns the activated mirror if a switch was triggered since the last check.
+     * @returns {object|null}
      */
     consumeSwitchActivated() {
-      if (!this._switchActivated) {
-        return false;
+      if (!this._lastActivatedMirror) {
+        return null;
       }
-      this._switchActivated = false;
-      return true;
+      const activated = this._lastActivatedMirror;
+      this._lastActivatedMirror = null;
+      return activated;
     }
 
     /**

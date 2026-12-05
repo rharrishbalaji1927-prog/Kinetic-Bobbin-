@@ -22,6 +22,7 @@
       !ns.MirrorSystem ||
       !ns.TutorialSystem ||
       !ns.AudioManager ||
+      !ns.EffectsSystem ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

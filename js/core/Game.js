@@ -35,6 +35,7 @@
       this.tutorialSystem = new ns.TutorialSystem();
       this.tutorialSystem.reset(this.levelManager.currentLevelNumber);
       this.audioManager = new ns.AudioManager(config.AUDIO);
+      this.effectsSystem = new ns.EffectsSystem();
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this._pressureTimeRemaining = null;
@@ -193,7 +194,8 @@
         this.mirrorSystem,
         this.tutorialSystem,
         this._pressureTimeRemaining,
-        this._levelIntroTimer
+        this._levelIntroTimer,
+        this.effectsSystem
       );
     }
 
@@ -236,10 +238,28 @@
       const keyboardDir = (right ? 1 : 0) - (left ? 1 : 0);
       const mouse = this.inputManager.getMouseState();
 
+      const prevWindPhase = this.windSystem.phase;
       this.windSystem.update(dt);
+      if (this.windSystem.phase !== prevWindPhase) {
+        this.effectsSystem.emitWindTransition(
+          this.windSystem.phase,
+          this.windSystem.upcomingDirection
+        );
+      }
+
+      const prevAligned = this.mirrorSystem.isAligned;
       this.mirrorSystem.update(dt, this.inputManager);
-      if (this.mirrorSystem.consumeSwitchActivated()) {
+      const switchedMirror = this.mirrorSystem.consumeSwitchActivated();
+      if (switchedMirror) {
         this.audioManager.playMirrorSwitch();
+        this.effectsSystem.emitMirrorSparks(switchedMirror.x, switchedMirror.y, false);
+        if (!prevAligned && this.mirrorSystem.isAligned) {
+          this.effectsSystem.emitMirrorSparks(
+            this.mirrorSystem.receiver.x,
+            this.mirrorSystem.receiver.y,
+            true
+          );
+        }
       }
 
       this.bobbin.updatePhysics(dt, {
@@ -253,9 +273,14 @@
       this.seamPatternSystem.update(dt, this.threadSystem, this.mirrorSystem.isAligned);
       if (this.seamPatternSystem.completedCount > prevCompleted) {
         this.audioManager.playStitchComplete(this.seamPatternSystem.completedCount);
+        this.effectsSystem.emitStitchParticles(
+          this.mirrorSystem.receiver.x,
+          this.mirrorSystem.receiver.y
+        );
       }
 
       this.audioManager.updatePlaying(dt, this.bobbin, this.threadSystem, this.windSystem);
+      this.effectsSystem.update(dt);
 
       this.tutorialSystem.update(dt, {
         inputManager: this.inputManager,
@@ -298,6 +323,7 @@
     _updateWin(dt) {
       this.renderer.update(dt * 0.5);
       this.bobbin.update(dt, 0.5);
+      this.effectsSystem.update(dt);
       if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
         this._advanceOrReturnToMenu();
       } else if (this.inputManager.consumeKeyPress('Escape')) {
@@ -309,6 +335,7 @@
     _updateLose(dt) {
       this.renderer.update(dt * 0.25);
       this.bobbin.update(dt, 0.25);
+      this.effectsSystem.update(dt);
       if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
         this._retryCurrentLevel();
       } else if (this.inputManager.consumeKeyPress('Escape')) {
@@ -329,11 +356,13 @@
       if (nextState === WIN) {
         this.levelManager.markLevelCompleted(this.levelManager.currentLevelNumber);
         this.audioManager.playVictory();
+        this.effectsSystem.triggerShake(4.5, 0.25);
       } else if (nextState === LOSE) {
         if (this._loseReason === 'SPOOL') {
           this.audioManager.playSpoolExhausted();
         }
         this.audioManager.playDefeat();
+        this.effectsSystem.triggerShake(7.0, 0.35);
       }
       this._syncStateOverlay(nextState);
     }
@@ -450,6 +479,7 @@
       this.mirrorSystem.loadLevel(levelData);
       this.tutorialSystem.reset(levelData.id);
       this.audioManager.resetContinuous();
+      this.effectsSystem.reset();
       this._initPressureForLevel(levelData);
       this._levelIntroTimer = 3.2;
     }

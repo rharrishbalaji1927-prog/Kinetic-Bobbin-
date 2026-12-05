@@ -38,6 +38,7 @@
 
       this._pressureTimeRemaining = null;
       this._loseReason = 'SPOOL';
+      this._levelIntroTimer = 0;
       this._initPressureForLevel(this.levelManager.currentLevelData);
 
       this.gameLoop = new ns.GameLoop({
@@ -155,7 +156,8 @@
         this.windSystem,
         this.mirrorSystem,
         this.tutorialSystem,
-        this._pressureTimeRemaining
+        this._pressureTimeRemaining,
+        this._levelIntroTimer
       );
     }
 
@@ -206,6 +208,10 @@
         mirrorSystem: this.mirrorSystem,
         seamPatternSystem: this.seamPatternSystem
       });
+
+      if (this._levelIntroTimer > 0) {
+        this._levelIntroTimer = Math.max(0, this._levelIntroTimer - dt);
+      }
 
       if (this._pressureTimeRemaining !== null) {
         this._pressureTimeRemaining = Math.max(0, this._pressureTimeRemaining - dt);
@@ -306,6 +312,7 @@
       this.mirrorSystem.loadLevel(levelData);
       this.tutorialSystem.reset(levelData.id);
       this._initPressureForLevel(levelData);
+      this._levelIntroTimer = 3.2;
     }
 
     /** @private */
@@ -374,10 +381,13 @@
         primaryActionBtn.textContent = 'Resume Workshop';
       } else if (state === WIN) {
         const hasNext = this.levelManager.hasNextLevel();
+        const nextLevel = hasNext
+          ? this._gameConfig.LEVELS[this.levelManager.currentIndex + 1]
+          : null;
         stateBadge.textContent = `LEVEL ${level.id} COMPLETE`;
         stateHeading.textContent = hasNext ? 'CALIBRATION COMPLETE' : 'MASTER LOOM COMPLETE';
-        stateDescription.textContent = hasNext
-          ? 'All tension springs aligned cleanly. Proceed to the next mechanism.'
+        stateDescription.textContent = nextLevel
+          ? `Next: Level ${nextLevel.id} — ${nextLevel.name} (${nextLevel.difficultyTier || 'CHALLENGE'}).`
           : 'All 5 workshop mechanisms calibrated cleanly.';
         primaryActionBtn.textContent = hasNext ? 'Next Level' : 'Return to Menu';
       } else if (state === LOSE) {

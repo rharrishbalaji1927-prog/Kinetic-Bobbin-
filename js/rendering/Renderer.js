@@ -49,8 +49,18 @@
      * @param {ns.Bobbin} [bobbin=null] - Central bobbin instance.
      * @param {ns.SeamPatternSystem} [seamPattern=null] - Active seam pattern tracker.
      * @param {ns.ThreadSystem} [threadSystem=null] - Active thread & spool resource tracker.
+     * @param {ns.WindSystem} [windSystem=null] - Active workshop wind system.
      */
-    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null, seamPattern = null, threadSystem = null) {
+    render(
+      elapsedTime,
+      gameState,
+      levelData,
+      totalLevels = 5,
+      bobbin = null,
+      seamPattern = null,
+      threadSystem = null,
+      windSystem = null
+    ) {
       this._cm.clear();
       const ctx = this._cm.context;
       const w = this._cm.width;
@@ -64,12 +74,14 @@
       if (bobbin) {
         bobbin.render(ctx);
       }
+      this._drawWindStreaks(ctx, w, h, elapsedTime, gameState, windSystem);
       this._drawOverheadLampGlow(ctx, w, h);
       this._drawDustMotes(ctx);
       this._drawVignette(ctx, w, h);
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
       this._drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem);
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
+      this._drawWindTelemetry(ctx, w, h, elapsedTime, gameState, windSystem);
       this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
     }
 
@@ -629,6 +641,135 @@
       } else {
         ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
         ctx.fillText(`NEXT TARGET: ${seamPattern.nextTarget}% WINDING`, panelX + 12, panelY + 53);
+      }
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawWindStreaks(ctx, w, h, elapsedTime, gameState, windSystem) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!windSystem || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const norm = windSystem.normalizedStrength;
+      const dir = windSystem.direction;
+      if (norm < 0.05 || dir === 0) {
+        return;
+      }
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(212, 182, 140, ${0.06 + norm * 0.14})`;
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+
+      const streakCount = 8;
+      for (let i = 0; i < streakCount; i++) {
+        const y = 135 + i * 52;
+        const speed = (260 + (i % 3) * 80) * dir * (0.6 + norm * 0.6);
+        const len = 48 + norm * 65;
+        const rawX = ((elapsedTime * speed + i * 190) % (w + 160) + (w + 160)) % (w + 160) - 80;
+
+        ctx.beginPath();
+        ctx.moveTo(rawX, y);
+        ctx.lineTo(rawX + len * dir, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawWindTelemetry(ctx, w, h, elapsedTime, gameState, windSystem) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!windSystem || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const panelW = 240;
+      const panelH = 64;
+      const panelX = (w - panelW) / 2;
+      const panelY = h - 88;
+
+      const norm = windSystem.normalizedStrength;
+      const dir = windSystem.direction;
+      const pct = Math.round(norm * 100);
+      const isLullSoon = windSystem.isLullUpcoming;
+      const isGustSoon = windSystem.isGustUpcoming;
+      const warnPulse = isLullSoon || isGustSoon ? 0.5 + Math.sin(elapsedTime * 8) * 0.5 : 0;
+
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.88)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+      ctx.strokeStyle = isGustSoon
+        ? `rgba(227, 145, 79, ${0.45 + warnPulse * 0.45})`
+        : isLullSoon
+          ? `rgba(212, 166, 86, ${0.45 + warnPulse * 0.4})`
+          : 'rgba(212, 166, 86, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Header: Wind Direction & Strength
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const dirLabel = dir > 0 ? 'WIND: CW ►' : dir < 0 ? 'WIND: ◄ CCW' : 'WIND: LULL';
+      ctx.fillStyle = dir !== 0 ? this._palette.COPPER_BRIGHT : this._palette.STEEL_LIGHT;
+      ctx.fillText(dirLabel, panelX + 12, panelY + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = dir !== 0 ? this._palette.BRASS_GOLD : 'rgba(179, 171, 160, 0.75)';
+      ctx.fillText(dir !== 0 ? `${pct}%` : 'CALM', panelX + panelW - 12, panelY + 20);
+
+      // Center-zero bi-directional wind strength bar
+      const barX = panelX + 12;
+      const barY = panelY + 29;
+      const barW = panelW - 24;
+      const barH = 8;
+      const midX = barX + barW / 2;
+
+      ctx.fillStyle = '#0b0d11';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = '#2d333d';
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (norm > 0.01 && dir !== 0) {
+        const halfW = (barW / 2 - 2) * norm;
+        ctx.fillStyle = this._palette.COPPER_BRIGHT;
+        if (dir > 0) {
+          ctx.fillRect(midX, barY + 1, halfW, barH - 2);
+        } else {
+          ctx.fillRect(midX - halfW, barY + 1, halfW, barH - 2);
+        }
+      }
+
+      // Center zero marker
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillRect(midX - 1, barY - 1, 2, barH + 2);
+
+      // Footer: Upcoming lull / gust warning
+      ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      if (isLullSoon) {
+        ctx.fillStyle = this._palette.BRASS_GOLD;
+        ctx.fillText(`LULL IN ${windSystem.phaseRemaining.toFixed(1)}s`, panelX + 12, panelY + 53);
+      } else if (isGustSoon) {
+        const nextArrow = windSystem.upcomingDirection > 0 ? 'CW ►' : '◄ CCW';
+        ctx.fillStyle = this._palette.COPPER_BRIGHT;
+        ctx.fillText(
+          `GUST (${nextArrow}) IN ${windSystem.phaseRemaining.toFixed(1)}s`,
+          panelX + 12,
+          panelY + 53
+        );
+      } else {
+        ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
+        ctx.fillText(
+          windSystem.phase === 'GUST'
+            ? `GUST ACTIVE (${windSystem.phaseRemaining.toFixed(1)}s)`
+            : `CALM LULL (${windSystem.phaseRemaining.toFixed(1)}s)`,
+          panelX + 12,
+          panelY + 53
+        );
       }
 
       ctx.restore();

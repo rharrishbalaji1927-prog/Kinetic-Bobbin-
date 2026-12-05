@@ -51,6 +51,7 @@
      * @param {ns.ThreadSystem} [threadSystem=null] - Active thread & spool resource tracker.
      * @param {ns.WindSystem} [windSystem=null] - Active workshop wind system.
      * @param {ns.MirrorSystem} [mirrorSystem=null] - Active mirror & switch routing system.
+     * @param {ns.TutorialSystem} [tutorialSystem=null] - Level 1 guided tutorial system.
      */
     render(
       elapsedTime,
@@ -61,7 +62,8 @@
       seamPattern = null,
       threadSystem = null,
       windSystem = null,
-      mirrorSystem = null
+      mirrorSystem = null,
+      tutorialSystem = null
     ) {
       this._cm.clear();
       const ctx = this._cm.context;
@@ -86,6 +88,7 @@
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
       this._drawWindTelemetry(ctx, w, h, elapsedTime, gameState, windSystem);
       this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
+      this._drawTutorialOverlay(ctx, w, h, elapsedTime, gameState, tutorialSystem, mirrorSystem);
     }
 
     /**
@@ -783,6 +786,128 @@
         ctx.fillStyle = m.switchPulse > 0 ? '#14100c' : this._palette.BRASS_GOLD;
         ctx.fillText(m.switchKey, m.switchX, m.switchY + 0.5);
         ctx.textBaseline = 'alphabetic';
+      }
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawTutorialOverlay(ctx, w, h, elapsedTime, gameState, tutorialSystem, mirrorSystem) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!tutorialSystem || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      if (tutorialSystem.completionBannerTimer > 0 && !tutorialSystem.isActive) {
+        ctx.save();
+        const bannerW = 280;
+        const bannerH = 38;
+        const bannerX = 24;
+        const bannerY = 60;
+
+        ctx.fillStyle = 'rgba(17, 20, 26, 0.92)';
+        ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
+        ctx.strokeStyle = this._palette.BRASS_GOLD;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bannerX, bannerY, bannerW, bannerH);
+
+        ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = this._palette.BRASS_GOLD;
+        ctx.fillText('TUTORIAL COMPLETE // WORKSHOP READY', bannerX + 14, bannerY + 23);
+        ctx.restore();
+        return;
+      }
+
+      const step = tutorialSystem.currentStep;
+      if (!step) {
+        return;
+      }
+
+      const pulse = 0.5 + Math.sin(elapsedTime * 5) * 0.5;
+      const flash = tutorialSystem.stepFlashIntensity;
+
+      // 1. Highlight relevant control/HUD region
+      this._drawTutorialHighlight(ctx, w, h, pulse, step.highlight, mirrorSystem);
+
+      // 2. Tutorial instruction card (upper-left, clear of all HUD panels & mirrors)
+      const panelX = 24;
+      const panelY = 60;
+      const panelW = 336;
+      const panelH = 74;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.92)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+
+      ctx.strokeStyle =
+        flash > 0
+          ? `rgba(242, 207, 131, ${0.5 + flash * 0.5})`
+          : `rgba(227, 145, 79, ${0.45 + pulse * 0.35})`;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Step title
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillText(step.title, panelX + 12, panelY + 21);
+
+      // Skip button
+      const skip = tutorialSystem.skipButtonBounds;
+      ctx.fillStyle = 'rgba(45, 51, 61, 0.85)';
+      ctx.fillRect(skip.x, skip.y, skip.w, skip.h);
+      ctx.strokeStyle = 'rgba(212, 166, 86, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(skip.x, skip.y, skip.w, skip.h);
+
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(242, 235, 225, 0.88)';
+      ctx.fillText('SKIP [TAB]', skip.x + skip.w / 2, skip.y + 13.5);
+
+      // Instruction copy
+      ctx.font = '500 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(242, 235, 225, 0.92)';
+      ctx.fillText(step.instruction, panelX + 12, panelY + 46);
+
+      // Subtle step hint
+      ctx.font = '600 9.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(179, 171, 160, 0.72)';
+      ctx.fillText('COMPLETE TASK TO ADVANCE AUTOMATICALLY', panelX + 12, panelY + 63);
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawTutorialHighlight(ctx, w, h, pulse, target, mirrorSystem) {
+      if (!target) {
+        return;
+      }
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(242, 207, 131, ${0.45 + pulse * 0.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+
+      if (target === 'CRANK') {
+        ctx.strokeRect(20, h - 92, 252, 72);
+        const bobPos = this._config.BOBBIN.POSITION;
+        ctx.beginPath();
+        ctx.arc(bobPos.x + 125, bobPos.y, 44, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (target === 'MIRROR' && mirrorSystem && mirrorSystem.mirrors.length > 0) {
+        const m = mirrorSystem.mirrors[0];
+        ctx.beginPath();
+        ctx.arc(m.x, m.y + 18, 48, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (target === 'SEAM') {
+        ctx.strokeRect(w - 272, h - 92, 252, 72);
+      } else if (target === 'SPOOL') {
+        ctx.strokeRect((w - 252) / 2, 10, 252, 48);
+      } else if (target === 'WIND') {
+        ctx.strokeRect((w - 248) / 2, h - 92, 248, 72);
       }
 
       ctx.restore();

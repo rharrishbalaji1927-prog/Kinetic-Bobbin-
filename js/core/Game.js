@@ -24,6 +24,7 @@
       this.gameState = new ns.GameState(config.STATES, config.STATES.MENU);
       this.inputManager = new ns.InputManager(this.canvasManager);
       this.levelManager = new ns.LevelManager(gameConfig);
+      this.bobbin = new ns.Bobbin(config.BOBBIN);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this.gameLoop = new ns.GameLoop({
@@ -97,6 +98,7 @@
       if (!this._isReady) {
         this.gameState.update(dt);
         this.renderer.update(dt);
+        this.bobbin.update(dt);
         this.inputManager.clearFrameState();
         return;
       }
@@ -133,13 +135,15 @@
         elapsedTime,
         this.gameState,
         this.levelManager.currentLevelData,
-        this.levelManager.totalLevels
+        this.levelManager.totalLevels,
+        this.bobbin
       );
     }
 
     /** @private */
     _updateMenu(dt) {
       this.renderer.update(dt);
+      this.bobbin.update(dt);
       if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
         this._startNewRun();
       }
@@ -155,6 +159,7 @@
       const levelData = this.levelManager.currentLevelData;
       const speedMult = levelData ? levelData.gearSpeedMultiplier : 1;
       this.renderer.update(dt, speedMult);
+      this.bobbin.update(dt, speedMult);
     }
 
     /** @private */
@@ -171,6 +176,7 @@
     /** @private */
     _updateWin(dt) {
       this.renderer.update(dt * 0.5);
+      this.bobbin.update(dt, 0.5);
       if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
         this._advanceOrReturnToMenu();
       } else if (this.inputManager.consumeKeyPress('Escape')) {
@@ -181,6 +187,7 @@
     /** @private */
     _updateLose(dt) {
       this.renderer.update(dt * 0.25);
+      this.bobbin.update(dt, 0.25);
       if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
         this._retryCurrentLevel();
       } else if (this.inputManager.consumeKeyPress('Escape')) {

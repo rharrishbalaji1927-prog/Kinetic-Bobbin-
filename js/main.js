@@ -15,6 +15,7 @@
       !ns.CanvasManager ||
       !ns.InputManager ||
       !ns.LevelManager ||
+      !ns.Bobbin ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

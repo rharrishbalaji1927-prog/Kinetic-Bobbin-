@@ -1,0 +1,386 @@
+(function (ns) {
+  'use strict';
+
+  /**
+   * Renders the dark mechanical workshop background, lighting,
+   * animated gears, pipes, workbench, and ambient dust motes via Canvas 2D.
+   */
+  class Renderer {
+    /**
+     * @param {ns.CanvasManager} canvasManager
+     * @param {object} config - Shared CONFIG object.
+     */
+    constructor(canvasManager, config) {
+      this._cm = canvasManager;
+      this._config = config;
+      this._palette = config.PALETTE;
+      this._dustMotes = this._createDustMotes(config.WORKSHOP.DUST_MOTE_COUNT);
+    }
+
+    /**
+     * Updates ambient visual animations (dust motes, etc.).
+     * @param {number} dt - Delta time in seconds.
+     */
+    update(dt) {
+      const w = this._cm.width;
+      const h = this._cm.height;
+
+      for (let i = 0; i < this._dustMotes.length; i++) {
+        const mote = this._dustMotes[i];
+        mote.x += mote.vx * dt;
+        mote.y += mote.vy * dt;
+
+        if (mote.x < 0) mote.x = w;
+        if (mote.x > w) mote.x = 0;
+        if (mote.y < 0) mote.y = h;
+        if (mote.y > h) mote.y = 0;
+      }
+    }
+
+    /**
+     * Draws a full frame of the workshop environment.
+     * @param {number} elapsedTime - Total elapsed seconds.
+     * @param {ns.GameState} gameState - Current game state instance.
+     */
+    render(elapsedTime, gameState) {
+      this._cm.clear();
+      const ctx = this._cm.context;
+      const w = this._cm.width;
+      const h = this._cm.height;
+
+      this._drawBackground(ctx, w, h);
+      this._drawWallPanelsAndGrid(ctx, w, h);
+      this._drawPipes(ctx, w, h);
+      this._drawGears(ctx, elapsedTime);
+      this._drawWorkbench(ctx, w, h, elapsedTime);
+      this._drawOverheadLampGlow(ctx, w, h);
+      this._drawDustMotes(ctx);
+      this._drawVignette(ctx, w, h);
+      this._drawStateTelemetry(ctx, w, gameState);
+    }
+
+    /**
+     * Creates initial ambient dust mote particles.
+     * @param {number} count
+     * @returns {Array<object>}
+     * @private
+     */
+    _createDustMotes(count) {
+      const motes = [];
+      const w = this._cm.width;
+      const h = this._cm.height;
+
+      for (let i = 0; i < count; i++) {
+        motes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          radius: 1 + Math.random() * 1.8,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -6 - Math.random() * 12,
+          alpha: 0.2 + Math.random() * 0.45
+        });
+      }
+      return motes;
+    }
+
+    /** @private */
+    _drawBackground(ctx, w, h) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, this._palette.BG_TOP);
+      grad.addColorStop(1, this._palette.BG_BOTTOM);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    /** @private */
+    _drawWallPanelsAndGrid(ctx, w, h) {
+      // Subtle architectural blueprint grid
+      ctx.strokeStyle = this._palette.GRID_LINE;
+      ctx.lineWidth = 1;
+      const gridSize = 40;
+
+      ctx.beginPath();
+      for (let x = gridSize; x < w; x += gridSize) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = gridSize; y < h; y += gridSize) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      // Recessed dark steel wall paneling
+      ctx.strokeStyle = this._palette.WALL_TRIM;
+      ctx.lineWidth = 2;
+      const panelWidth = 320;
+      for (let x = 0; x < w; x += panelWidth) {
+        ctx.strokeRect(x + 12, 16, panelWidth - 24, h - 150);
+        this._drawRivet(ctx, x + 24, 28, 3);
+        this._drawRivet(ctx, x + panelWidth - 24, 28, 3);
+      }
+    }
+
+    /** @private */
+    _drawPipes(ctx, w, h) {
+      // Horizontal copper steam conduit near ceiling
+      this._drawPipeSegment(ctx, 0, 72, w, 72, 14, this._palette.COPPER_DARK, this._palette.COPPER_MID);
+      // Vertical left & right risers
+      this._drawPipeSegment(ctx, 88, 72, 88, h - 110, 12, this._palette.STEEL_DARK, this._palette.STEEL_LIGHT);
+      this._drawPipeSegment(ctx, w - 88, 72, w - 88, h - 110, 12, this._palette.STEEL_DARK, this._palette.STEEL_LIGHT);
+
+      // Pipe joints / flanges
+      const flangeXs = [88, 360, 640, 920, w - 88];
+      for (let i = 0; i < flangeXs.length; i++) {
+        this._drawFlange(ctx, flangeXs[i], 72, 10, 24);
+      }
+
+      // Pressure gauge on left riser
+      this._drawPressureGauge(ctx, 88, 290, 22);
+    }
+
+    /** @private */
+    _drawPipeSegment(ctx, x1, y1, x2, y2, thickness, baseColor, highlightColor) {
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = highlightColor;
+      ctx.lineWidth = Math.max(2, thickness * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1 - thickness * 0.18);
+      ctx.lineTo(x2, y2 - thickness * 0.18);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawFlange(ctx, x, y, width, height) {
+      ctx.fillStyle = this._palette.BRASS_DARK;
+      ctx.fillRect(x - width / 2, y - height / 2, width, height);
+      ctx.strokeStyle = this._palette.BRASS_GOLD;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - width / 2, y - height / 2, width, height);
+    }
+
+    /** @private */
+    _drawPressureGauge(ctx, x, y, radius) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#12151b';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = this._palette.BRASS_GOLD;
+      ctx.stroke();
+
+      // Gauge needle
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + radius * 0.55, y - radius * 0.45);
+      ctx.strokeStyle = this._palette.COPPER_BRIGHT;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawGears(ctx, elapsedTime) {
+      const gears = this._config.WORKSHOP.GEARS;
+      for (let i = 0; i < gears.length; i++) {
+        const g = gears[i];
+        const angle = elapsedTime * g.speed;
+        this._drawGear(
+          ctx,
+          g.x,
+          g.y,
+          g.radius,
+          g.teeth,
+          angle,
+          this._palette[g.color],
+          this._palette[g.innerColor]
+        );
+      }
+    }
+
+    /** @private */
+    _drawGear(ctx, x, y, radius, teeth, angle, rimColor, innerColor) {
+      const outerRadius = radius;
+      const rootRadius = radius * 0.82;
+      const holeRadius = radius * 0.24;
+      const step = (Math.PI * 2) / teeth;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Gear teeth & rim
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.22;
+        const a2 = a0 + step * 0.48;
+        const a3 = a0 + step * 0.7;
+
+        if (i === 0) {
+          ctx.moveTo(Math.cos(a0) * rootRadius, Math.sin(a0) * rootRadius);
+        } else {
+          ctx.lineTo(Math.cos(a0) * rootRadius, Math.sin(a0) * rootRadius);
+        }
+        ctx.lineTo(Math.cos(a1) * outerRadius, Math.sin(a1) * outerRadius);
+        ctx.lineTo(Math.cos(a2) * outerRadius, Math.sin(a2) * outerRadius);
+        ctx.lineTo(Math.cos(a3) * rootRadius, Math.sin(a3) * rootRadius);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = innerColor;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rimColor;
+      ctx.stroke();
+
+      // Inner structural ring
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Four spokes
+      ctx.beginPath();
+      for (let s = 0; s < 4; s++) {
+        const sa = (s * Math.PI) / 2;
+        ctx.moveTo(Math.cos(sa) * holeRadius, Math.sin(sa) * holeRadius);
+        ctx.lineTo(Math.cos(sa) * (radius * 0.56), Math.sin(sa) * (radius * 0.56));
+      }
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = rimColor;
+      ctx.stroke();
+
+      // Center axle hub
+      ctx.beginPath();
+      ctx.arc(0, 0, holeRadius, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f1217';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rimColor;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawWorkbench(ctx, w, h, elapsedTime) {
+      const benchY = h - 116;
+
+      // Workbench surface
+      ctx.fillStyle = this._palette.WORKBENCH_TOP;
+      ctx.fillRect(0, benchY, w, 16);
+
+      // Copper edge trim
+      ctx.fillStyle = this._palette.COPPER_DARK;
+      ctx.fillRect(0, benchY, w, 3);
+
+      // Workbench base
+      ctx.fillStyle = this._palette.WORKBENCH_BODY;
+      ctx.fillRect(0, benchY + 16, w, h - (benchY + 16));
+
+      // Central kinetic bobbin pedestal silhouette
+      const cx = w / 2;
+      const py = benchY;
+
+      ctx.fillStyle = this._palette.STEEL_DARK;
+      ctx.fillRect(cx - 110, py - 14, 220, 14);
+      ctx.strokeStyle = this._palette.BRASS_GOLD;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - 110, py - 14, 220, 14);
+
+      // Subtle glowing copper bobbin resting on pedestal
+      const pulse = 0.75 + Math.sin(elapsedTime * 2.4) * 0.25;
+      ctx.save();
+      ctx.shadowColor = `rgba(227, 145, 79, ${0.45 * pulse})`;
+      ctx.shadowBlur = 18;
+
+      // Bobbin core
+      ctx.fillStyle = this._palette.COPPER_BRIGHT;
+      ctx.fillRect(cx - 18, py - 62, 36, 38);
+
+      // Bobbin flanges
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillRect(cx - 28, py - 68, 56, 7);
+      ctx.fillRect(cx - 28, py - 24, 56, 7);
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawOverheadLampGlow(ctx, w, h) {
+      const cx = w / 2;
+      const grad = ctx.createRadialGradient(cx, 60, 20, cx, h * 0.48, w * 0.52);
+      grad.addColorStop(0, this._palette.AMBER_LAMP);
+      grad.addColorStop(0.5, this._palette.WARM_GLOW);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    /** @private */
+    _drawDustMotes(ctx) {
+      ctx.fillStyle = this._palette.DUST_MOTE;
+      for (let i = 0; i < this._dustMotes.length; i++) {
+        const m = this._dustMotes[i];
+        ctx.globalAlpha = m.alpha;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /** @private */
+    _drawVignette(ctx, w, h) {
+      const grad = ctx.createRadialGradient(w / 2, h / 2, h * 0.34, w / 2, h / 2, w * 0.72);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    /** @private */
+    _drawRivet(ctx, x, y, r) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = this._palette.BRASS_DARK;
+      ctx.fill();
+    }
+
+    /** @private */
+    _drawStateTelemetry(ctx, w, gameState) {
+      if (gameState.current !== this._config.STATES.PLAYING) {
+        return;
+      }
+
+      ctx.save();
+      ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(242, 235, 225, 0.72)';
+      ctx.textAlign = 'left';
+      ctx.fillText(`STATE: ${gameState.current}`, 24, 34);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(212, 166, 86, 0.78)';
+      ctx.fillText('PRESS ESC FOR WORKSHOP MENU', w - 24, 34);
+      ctx.restore();
+    }
+  }
+
+  ns.Renderer = Renderer;
+})(window.KineticBobbin = window.KineticBobbin || {});

@@ -105,6 +105,24 @@
         THREAD_SHADOW: '#4e250e',
         GLOW: 'rgba(227, 145, 79, 0.32)'
       })
+    }),
+
+    THREAD: Object.freeze({
+      INITIAL_WINDING: 0,
+      MIN_WINDING: 0,
+      MAX_WINDING: 100,
+      WINDING_PER_RADIAN: 2.8,
+      INITIAL_LENGTH: 0,
+      MIN_LENGTH: 0,
+      MAX_LENGTH: 500,
+      LENGTH_PER_RADIAN: 14.0,
+      INITIAL_TENSION: 0,
+      MIN_TENSION: 0,
+      MAX_TENSION: 100,
+      TENSION_SPEED_FACTOR: 7.5,
+      TENSION_RESPONSE_RATE: 5.5,
+      TENSION_RELAX_RATE: 3.2,
+      HIGH_TENSION_THRESHOLD: 75
     })
   });
 

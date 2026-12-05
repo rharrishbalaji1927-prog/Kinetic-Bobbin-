@@ -372,6 +372,9 @@
       this.audioManager.unlock();
       this.audioManager.toggleMute();
       this._syncAudioUI();
+      if (this._ui && this._ui.muteBtn) {
+        this._ui.muteBtn.blur();
+      }
     }
 
     /** @private */
@@ -383,6 +386,9 @@
         this.audioManager.setMuted(false);
       }
       this._syncAudioUI();
+      if (this._ui && this._ui.volumeSlider) {
+        this._ui.volumeSlider.blur();
+      }
     }
 
     /** @private */

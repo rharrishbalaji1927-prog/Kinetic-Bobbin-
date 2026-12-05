@@ -79,6 +79,17 @@
         idleBobSpeed: 1.6,
         glowPulseSpeed: 2.2
       }),
+      PHYSICS: Object.freeze({
+        ACCELERATION: 16.0,
+        FRICTION: 2.2,
+        LINEAR_DRAG: 0.45,
+        MAX_ANGULAR_SPEED: 12.0,
+        STOP_THRESHOLD: 0.03,
+        MOUSE_TORQUE_GAIN: 1.35,
+        MAX_MOUSE_ANGULAR_STEP: 0.45,
+        CRANK_ARM_LENGTH: 58,
+        CRANK_HANDLE_RADIUS: 8
+      }),
       COLORS: Object.freeze({
         COPPER_HIGHLIGHT: '#f3aa6e',
         COPPER_MID: '#c47236',

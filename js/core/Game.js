@@ -26,6 +26,7 @@
       this.levelManager = new ns.LevelManager(gameConfig);
       this.bobbin = new ns.Bobbin(config.BOBBIN);
       this.threadSystem = new ns.ThreadSystem(config.THREAD);
+      this.threadSystem.reset(this.levelManager.currentLevelData.spoolCapacity);
       this.seamPatternSystem = new ns.SeamPatternSystem(gameConfig);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
@@ -139,7 +140,8 @@
         this.levelManager.currentLevelData,
         this.levelManager.totalLevels,
         this.bobbin,
-        this.seamPatternSystem
+        this.seamPatternSystem,
+        this.threadSystem
       );
     }
 
@@ -178,6 +180,12 @@
       this.bobbin.updatePhysics(dt, { keyboardDir, mouse });
       this.threadSystem.update(dt, this.bobbin);
       this.seamPatternSystem.update(dt, this.threadSystem);
+
+      if (this.seamPatternSystem.isComplete) {
+        this.gameState.setState(this._config.STATES.WIN);
+      } else if (this.threadSystem.isSpoolExhausted) {
+        this.gameState.setState(this._config.STATES.LOSE);
+      }
     }
 
     /** @private */
@@ -248,28 +256,29 @@
     /** @private */
     _startNewRun() {
       this.levelManager.reset();
+      const levelData = this.levelManager.currentLevelData;
       this.bobbin.reset();
-      this.threadSystem.reset();
-      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
+      this.threadSystem.reset(levelData.spoolCapacity);
+      this.seamPatternSystem.loadPatternForLevel(levelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
     /** @private */
     _retryCurrentLevel() {
-      this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
+      const levelData = this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
       this.bobbin.reset();
-      this.threadSystem.reset();
-      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
+      this.threadSystem.reset(levelData.spoolCapacity);
+      this.seamPatternSystem.loadPatternForLevel(levelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
     /** @private */
     _advanceOrReturnToMenu() {
       if (this.levelManager.hasNextLevel()) {
-        this.levelManager.nextLevel();
+        const levelData = this.levelManager.nextLevel();
         this.bobbin.reset();
-        this.threadSystem.reset();
-        this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
+        this.threadSystem.reset(levelData.spoolCapacity);
+        this.seamPatternSystem.loadPatternForLevel(levelData);
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -279,9 +288,10 @@
     /** @private */
     _returnToMenu() {
       this.levelManager.reset();
+      const levelData = this.levelManager.currentLevelData;
       this.bobbin.reset();
-      this.threadSystem.reset();
-      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
+      this.threadSystem.reset(levelData.spoolCapacity);
+      this.seamPatternSystem.loadPatternForLevel(levelData);
       this.gameState.setState(this._config.STATES.MENU);
     }
 
@@ -326,9 +336,10 @@
           : 'All 5 workshop mechanisms calibrated cleanly.';
         primaryActionBtn.textContent = hasNext ? 'Next Level' : 'Return to Menu';
       } else if (state === LOSE) {
-        stateBadge.textContent = `LEVEL ${level.id} // OVERLOAD`;
-        stateHeading.textContent = 'MECHANISM JAMMED';
-        stateDescription.textContent = 'Reset the workshop loom and try again.';
+        stateBadge.textContent = `LEVEL ${level.id} // SPOOL EXHAUSTED`;
+        stateHeading.textContent = 'SPOOL DEPLETED';
+        stateDescription.textContent =
+          'Thread spool exhausted before completing the seam pattern. Retry to recalibrate.';
         primaryActionBtn.textContent = 'Retry Level';
       }
     }

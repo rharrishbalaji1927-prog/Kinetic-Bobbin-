@@ -52,6 +52,7 @@
      * @param {ns.WindSystem} [windSystem=null] - Active workshop wind system.
      * @param {ns.MirrorSystem} [mirrorSystem=null] - Active mirror & switch routing system.
      * @param {ns.TutorialSystem} [tutorialSystem=null] - Level 1 guided tutorial system.
+     * @param {number|null} [pressureTimeRemaining=null] - High-pressure countdown seconds.
      */
     render(
       elapsedTime,
@@ -63,7 +64,8 @@
       threadSystem = null,
       windSystem = null,
       mirrorSystem = null,
-      tutorialSystem = null
+      tutorialSystem = null,
+      pressureTimeRemaining = null
     ) {
       this._cm.clear();
       const ctx = this._cm.context;
@@ -88,6 +90,14 @@
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
       this._drawWindTelemetry(ctx, w, h, elapsedTime, gameState, windSystem);
       this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
+      this._drawHighPressureTelemetry(
+        ctx,
+        elapsedTime,
+        gameState,
+        levelData,
+        pressureTimeRemaining,
+        threadSystem
+      );
       this._drawTutorialOverlay(ctx, w, h, elapsedTime, gameState, tutorialSystem, mirrorSystem);
     }
 
@@ -786,6 +796,109 @@
         ctx.fillStyle = m.switchPulse > 0 ? '#14100c' : this._palette.BRASS_GOLD;
         ctx.fillText(m.switchKey, m.switchX, m.switchY + 0.5);
         ctx.textBaseline = 'alphabetic';
+      }
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawHighPressureTelemetry(
+      ctx,
+      elapsedTime,
+      gameState,
+      levelData,
+      pressureTimeRemaining,
+      threadSystem
+    ) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (
+        !levelData ||
+        !levelData.highPressure ||
+        !levelData.highPressure.enabled ||
+        pressureTimeRemaining === null ||
+        (gameState.current !== PLAYING && gameState.current !== PAUSED)
+      ) {
+        return;
+      }
+
+      const hp = levelData.highPressure;
+      const panelX = 24;
+      const panelY = 60;
+      const panelW = 276;
+      const panelH = 64;
+
+      const isCritical = pressureTimeRemaining <= hp.criticalThreshold;
+      const isWarning = pressureTimeRemaining <= hp.warningThreshold;
+      const pressureRatio = Math.max(0, Math.min(1, 1 - pressureTimeRemaining / hp.timeLimit));
+      const pulse = isCritical
+        ? 0.5 + Math.sin(elapsedTime * 11) * 0.5
+        : isWarning
+          ? 0.5 + Math.sin(elapsedTime * 6) * 0.5
+          : 0;
+
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.9)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+
+      ctx.strokeStyle = isCritical
+        ? `rgba(224, 90, 71, ${0.55 + pulse * 0.45})`
+        : isWarning
+          ? `rgba(227, 145, 79, ${0.45 + pulse * 0.4})`
+          : 'rgba(212, 166, 86, 0.4)';
+      ctx.lineWidth = isCritical ? 1.8 : 1.2;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Header
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isCritical
+        ? '#e05a47'
+        : isWarning
+          ? this._palette.COPPER_BRIGHT
+          : this._palette.BRASS_GOLD;
+      ctx.fillText('HIGH-PRESSURE FINALE', panelX + 12, panelY + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isCritical ? '#ff8a78' : 'rgba(242, 235, 225, 0.9)';
+      ctx.fillText(`${pressureTimeRemaining.toFixed(1)}s`, panelX + panelW - 12, panelY + 20);
+
+      // Pressure buildup bar
+      const barX = panelX + 12;
+      const barY = panelY + 29;
+      const barW = panelW - 24;
+      const barH = 7;
+
+      ctx.fillStyle = '#0b0d11';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = '#2d333d';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (pressureRatio > 0.005) {
+        const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        fillGrad.addColorStop(0, this._palette.BRASS_GOLD);
+        fillGrad.addColorStop(0.6, this._palette.COPPER_BRIGHT);
+        fillGrad.addColorStop(1, '#e05a47');
+        ctx.fillStyle = fillGrad;
+        ctx.fillRect(barX + 1, barY + 1, (barW - 2) * pressureRatio, barH - 2);
+      }
+
+      // Challenge / pressure warning footer
+      ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      if (isCritical) {
+        ctx.fillStyle = '#ff8a78';
+        ctx.fillText('CRITICAL PRESSURE — FINISH SEAM NOW!', panelX + 12, panelY + 53);
+      } else if (isWarning) {
+        ctx.fillStyle = this._palette.COPPER_BRIGHT;
+        ctx.fillText('PRESSURE RISING — WATCH SPOOL & WIND!', panelX + 12, panelY + 53);
+      } else if (threadSystem && threadSystem.isHighTension) {
+        ctx.fillStyle = this._palette.BRASS_GOLD;
+        ctx.fillText('HIGH TENSION — CONTROL MOMENTUM', panelX + 12, panelY + 53);
+      } else {
+        ctx.fillStyle = 'rgba(179, 171, 160, 0.8)';
+        ctx.fillText('ALIGN [1-3] & WIND AGAINST GUSTS', panelX + 12, panelY + 53);
       }
 
       ctx.restore();

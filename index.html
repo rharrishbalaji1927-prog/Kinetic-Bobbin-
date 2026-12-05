@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kinetic Bobbin — A 2D clockwork action-puzzle game set in a dark mechanical workshop.">
+  <title>Kinetic Bobbin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="workshop-shell" aria-label="Kinetic Bobbin Game Container">
+    <div class="canvas-frame" id="canvas-frame">
+      <!-- Corner rivets for mechanical workshop frame -->
+      <span class="rivet rivet--tl" aria-hidden="true"></span>
+      <span class="rivet rivet--tr" aria-hidden="true"></span>
+      <span class="rivet rivet--bl" aria-hidden="true"></span>
+      <span class="rivet rivet--br" aria-hidden="true"></span>
+
+      <canvas id="game-canvas" aria-label="Kinetic Bobbin Game Canvas">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+
+      <!-- Professional Mechanical Workshop Loading Screen -->
+      <section class="loading-screen" id="loading-screen" aria-label="Loading Kinetic Bobbin">
+        <div class="loading-panel">
+          <div class="emblem" aria-hidden="true">
+            <div class="gear-ring gear-ring--outer"></div>
+            <div class="gear-ring gear-ring--inner"></div>
+            <div class="bobbin-core"></div>
+          </div>
+
+          <p class="loading-kicker">MECHANICAL WORKSHOP // PHASE 01</p>
+          <h1 class="game-title">KINETIC BOBBIN</h1>
+          <p class="loading-subtitle">Calibrating tension springs &amp; clockwork gears...</p>
+
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progressbar">
+            <div class="progress-fill" id="loading-fill"></div>
+          </div>
+          <div class="loading-meta">
+            <span class="loading-status" id="loading-status">INITIALIZING CANVAS</span>
+            <span class="loading-percent" id="loading-percent">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lightweight Menu / State Overlay (shown after loading completes) -->
+      <section class="state-overlay is-hidden" id="state-overlay" aria-live="polite">
+        <div class="state-card">
+          <p class="state-badge" id="state-badge">WORKSHOP READY</p>
+          <h2 class="state-heading" id="state-heading">KINETIC BOBBIN</h2>
+          <p class="state-description" id="state-description">
+            Canvas &amp; clockwork foundation online. Engage the mechanism to begin.
+          </p>
+          <div class="state-actions">
+            <button type="button" class="btn-copper" id="btn-primary-action">Enter Workshop</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script defer src="js/config/constants.js"></script>
+  <script defer src="js/core/GameState.js"></script>
+  <script defer src="js/core/CanvasManager.js"></script>
+  <script defer src="js/rendering/Renderer.js"></script>
+  <script defer src="js/core/GameLoop.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

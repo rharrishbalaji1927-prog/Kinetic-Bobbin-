@@ -1,0 +1,344 @@
+/* ==========================================================================
+   Kinetic Bobbin - Dark Mechanical Workshop & Copper Aesthetic
+   ========================================================================== */
+
+:root {
+  --bg-obsidian: #0b0d10;
+  --bg-workshop: #14171d;
+  --bg-panel: #1a1e26;
+  --bg-panel-elevated: #222832;
+
+  --copper-bright: #e3914f;
+  --copper-mid: #c47236;
+  --copper-dark: #7d431d;
+  --brass-gold: #d4a656;
+  --steel-light: #8d97a5;
+  --steel-muted: #525a66;
+
+  --text-primary: #f2ebe1;
+  --text-secondary: #b3aba0;
+  --border-metal: #2f3642;
+  --shadow-deep: rgba(0, 0, 0, 0.75);
+  --glow-copper: rgba(227, 145, 79, 0.25);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(196, 114, 54, 0.12) 0%, transparent 55%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #0d1015 0%, #080a0d 100%);
+}
+
+/* Centered responsive workshop stage */
+.workshop-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.5vw, 32px);
+}
+
+.canvas-frame {
+  position: relative;
+  width: min(100%, calc((100vh - clamp(24px, 5vw, 64px)) * 16 / 9));
+  max-width: 1280px;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-workshop);
+  border: 2px solid var(--copper-dark);
+  border-radius: 10px;
+  box-shadow:
+    0 24px 60px var(--shadow-deep),
+    0 0 0 1px rgba(227, 145, 79, 0.18),
+    inset 0 0 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Corner metallic rivets */
+.rivet {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--brass-gold), var(--copper-dark) 75%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.rivet--tl { top: 10px; left: 10px; }
+.rivet--tr { top: 10px; right: 10px; }
+.rivet--bl { bottom: 10px; left: 10px; }
+.rivet--br { bottom: 10px; right: 10px; }
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-workshop);
+}
+
+/* ==========================================================================
+   Loading Screen Overlay
+   ========================================================================== */
+
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(196, 114, 54, 0.14) 0%, rgba(11, 13, 16, 0.94) 68%),
+    var(--bg-obsidian);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.loading-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-panel {
+  width: min(460px, 92%);
+  padding: clamp(22px, 4vw, 36px);
+  background: linear-gradient(165deg, var(--bg-panel-elevated) 0%, var(--bg-panel) 100%);
+  border: 1px solid rgba(212, 166, 86, 0.35);
+  border-radius: 8px;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+/* Mechanical emblem */
+.emblem {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+}
+
+.gear-ring {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.gear-ring--outer {
+  inset: 0;
+  border: 3px dashed var(--copper-mid);
+  box-shadow: 0 0 18px var(--glow-copper);
+  animation: spin-cw 9s linear infinite;
+}
+
+.gear-ring--inner {
+  inset: 11px;
+  border: 2px solid var(--brass-gold);
+  border-top-color: transparent;
+  animation: spin-ccw 4.5s linear infinite;
+}
+
+.bobbin-core {
+  width: 18px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--copper-dark), var(--copper-bright), var(--copper-dark));
+  border-top: 3px solid var(--brass-gold);
+  border-bottom: 3px solid var(--brass-gold);
+  box-shadow: 0 0 10px rgba(227, 145, 79, 0.45);
+}
+
+.loading-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--brass-gold);
+  margin-bottom: 6px;
+}
+
+.game-title {
+  font-size: clamp(1.6rem, 3.4vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #f8e6cc 0%, var(--copper-bright) 58%, var(--copper-mid) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 2px 16px rgba(227, 145, 79, 0.15);
+  margin-bottom: 8px;
+}
+
+.loading-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: #0d1014;
+  border: 1px solid var(--border-metal);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--copper-dark) 0%, var(--copper-bright) 60%, var(--brass-gold) 100%);
+  box-shadow: 0 0 12px rgba(227, 145, 79, 0.55);
+  transition: width 0.18s ease-out;
+}
+
+.loading-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--steel-light);
+}
+
+.loading-percent {
+  color: var(--copper-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   State Overlay (MENU / WIN / LOSE)
+   ========================================================================== */
+
+.state-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 50%, rgba(14, 17, 22, 0.45) 0%, rgba(8, 10, 13, 0.78) 100%);
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.state-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.state-card {
+  width: min(420px, 90%);
+  padding: clamp(20px, 3.5vw, 32px);
+  background: rgba(24, 29, 37, 0.92);
+  border: 1px solid rgba(227, 145, 79, 0.4);
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+}
+
+.state-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--brass-gold);
+  background: rgba(212, 166, 86, 0.1);
+  border: 1px solid rgba(212, 166, 86, 0.3);
+  border-radius: 4px;
+}
+
+.state-heading {
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.state-description {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.state-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn-copper {
+  cursor: pointer;
+  padding: 11px 26px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #16100b;
+  background: linear-gradient(180deg, var(--brass-gold) 0%, var(--copper-bright) 48%, var(--copper-mid) 100%);
+  border: 1px solid #f0be7a;
+  border-radius: 5px;
+  box-shadow: 0 6px 18px rgba(196, 114, 54, 0.32);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-copper:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(227, 145, 79, 0.42);
+}
+
+.btn-copper:active {
+  transform: translateY(1px);
+}
+
+@keyframes spin-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spin-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}

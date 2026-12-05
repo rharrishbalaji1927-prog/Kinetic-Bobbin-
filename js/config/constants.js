@@ -56,6 +56,44 @@
         { x: 1005, y: 278, radius: 48, teeth: 10, speed: 0.49, color: 'COPPER_BRIGHT', innerColor: 'COPPER_DARK' },
         { x: 1158, y: 315, radius: 42, teeth: 9, speed: 0.56, color: 'BRASS_GOLD', innerColor: 'BRASS_DARK' }
       ])
+    }),
+
+    BOBBIN: Object.freeze({
+      POSITION: Object.freeze({
+        x: 640,
+        y: 504,
+        pedestalTopY: 590
+      }),
+      DIMENSIONS: Object.freeze({
+        spoolWidth: 136,
+        spoolRadius: 52,
+        flangeRadius: 74,
+        flangeThickness: 13,
+        axleRadius: 12,
+        axleOverhang: 34,
+        threadCoils: 18
+      }),
+      ANIMATION: Object.freeze({
+        idleRotationSpeed: 0.45,
+        idleBobAmplitude: 1.2,
+        idleBobSpeed: 1.6,
+        glowPulseSpeed: 2.2
+      }),
+      COLORS: Object.freeze({
+        COPPER_HIGHLIGHT: '#f3aa6e',
+        COPPER_MID: '#c47236',
+        COPPER_SHADOW: '#5e2f12',
+        BRASS_HIGHLIGHT: '#f2cf83',
+        BRASS_MID: '#c89744',
+        BRASS_SHADOW: '#664a1a',
+        STEEL_HIGHLIGHT: '#b8c2cf',
+        STEEL_MID: '#6c7684',
+        STEEL_SHADOW: '#252a33',
+        THREAD_HIGHLIGHT: '#f6ba7d',
+        THREAD_MID: '#b9652b',
+        THREAD_SHADOW: '#4e250e',
+        GLOW: 'rgba(227, 145, 79, 0.32)'
+      })
     })
   });
 

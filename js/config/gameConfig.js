@@ -22,6 +22,7 @@
         timeLimit: 60,
         gearSpeedMultiplier: 1.0,
         ambientIntensity: 0.24,
+        spoolCapacity: 140,
         seamPattern: Object.freeze({
           id: 'running-stitch',
           name: 'Running Stitch',
@@ -36,6 +37,7 @@
         timeLimit: 65,
         gearSpeedMultiplier: 1.15,
         ambientIntensity: 0.26,
+        spoolCapacity: 135,
         seamPattern: Object.freeze({
           id: 'crossover-stitch',
           name: 'Cross-Over Stitch',
@@ -50,6 +52,7 @@
         timeLimit: 70,
         gearSpeedMultiplier: 1.3,
         ambientIntensity: 0.28,
+        spoolCapacity: 130,
         seamPattern: Object.freeze({
           id: 'triple-lockstitch',
           name: 'Triple Lockstitch',
@@ -64,6 +67,7 @@
         timeLimit: 75,
         gearSpeedMultiplier: 1.45,
         ambientIntensity: 0.3,
+        spoolCapacity: 125,
         seamPattern: Object.freeze({
           id: 'spiral-overlock',
           name: 'Spiral Overlock',
@@ -78,6 +82,7 @@
         timeLimit: 80,
         gearSpeedMultiplier: 1.6,
         ambientIntensity: 0.34,
+        spoolCapacity: 120,
         seamPattern: Object.freeze({
           id: 'master-clockwork',
           name: 'Master Clockwork',

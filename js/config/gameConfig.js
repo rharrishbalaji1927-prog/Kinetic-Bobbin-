@@ -17,6 +17,7 @@
       Object.freeze({
         id: 1,
         name: 'Brass Ignition',
+        difficultyTier: 'APPRENTICE',
         subtitle: 'Calibrate the primary copper spool.',
         targetSpools: 3,
         timeLimit: 60,
@@ -42,6 +43,7 @@
       Object.freeze({
         id: 2,
         name: 'High-Pressure Finale',
+        difficultyTier: 'HIGH PRESSURE',
         subtitle: 'Route 3 mirrors, resist fierce gusts, and finish before pressure peaks.',
         targetSpools: 4,
         timeLimit: 45,
@@ -75,22 +77,24 @@
       Object.freeze({
         id: 3,
         name: 'Copper Conduit',
-        subtitle: 'Route kinetic torque past steam valves.',
+        difficultyTier: 'ARTISAN',
+        subtitle: 'Route 3 mirrors through alternating crosswinds with 5 lockstitches.',
         targetSpools: 5,
         timeLimit: 70,
-        gearSpeedMultiplier: 1.3,
+        gearSpeedMultiplier: 1.35,
         ambientIntensity: 0.28,
-        spoolCapacity: 130,
+        spoolCapacity: 126,
         wind: Object.freeze({
-          maxStrength: 0.85,
+          maxStrength: 0.9,
           gustDuration: 6.0,
-          lullDuration: 3.0,
+          lullDuration: 2.8,
           alternateDirection: true
         }),
-        receiver: Object.freeze({ x: 380, y: 140 }),
+        receiver: Object.freeze({ x: 940, y: 150 }),
         mirrors: Object.freeze([
-          Object.freeze({ id: 'M1', x: 640, y: 280, initialStep: 2, switchKey: '1' }),
-          Object.freeze({ id: 'M2', x: 380, y: 280, initialStep: 0, switchKey: '2' })
+          Object.freeze({ id: 'M1', x: 640, y: 290, initialStep: 2, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 360, y: 290, initialStep: 0, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 360, y: 150, initialStep: 2, switchKey: '3' })
         ]),
         seamPattern: Object.freeze({
           id: 'triple-lockstitch',
@@ -101,55 +105,59 @@
       Object.freeze({
         id: 4,
         name: 'Flywheel Overdrive',
-        subtitle: 'Maintain balance under high-speed gears.',
+        difficultyTier: 'ENGINEER',
+        subtitle: 'Align 4 mirrors around the perimeter under high-torque gusts.',
         targetSpools: 6,
         timeLimit: 75,
-        gearSpeedMultiplier: 1.45,
-        ambientIntensity: 0.3,
-        spoolCapacity: 125,
+        gearSpeedMultiplier: 1.5,
+        ambientIntensity: 0.31,
+        spoolCapacity: 118,
         wind: Object.freeze({
-          maxStrength: 1.05,
+          maxStrength: 1.12,
           gustDuration: 6.5,
-          lullDuration: 2.6,
+          lullDuration: 2.3,
           alternateDirection: true
         }),
-        receiver: Object.freeze({ x: 380, y: 160 }),
+        receiver: Object.freeze({ x: 340, y: 290 }),
         mirrors: Object.freeze([
-          Object.freeze({ id: 'M1', x: 640, y: 300, initialStep: 0, switchKey: '1' }),
-          Object.freeze({ id: 'M2', x: 920, y: 300, initialStep: 2, switchKey: '2' }),
-          Object.freeze({ id: 'M3', x: 920, y: 160, initialStep: 0, switchKey: '3' })
+          Object.freeze({ id: 'M1', x: 640, y: 310, initialStep: 0, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 940, y: 310, initialStep: 2, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 940, y: 140, initialStep: 0, switchKey: '3' }),
+          Object.freeze({ id: 'M4', x: 340, y: 140, initialStep: 2, switchKey: '4' })
         ]),
         seamPattern: Object.freeze({
           id: 'spiral-overlock',
           name: 'Spiral Overlock',
-          targets: Object.freeze([15, 30, 48, 65, 82, 96])
+          targets: Object.freeze([15, 31, 48, 65, 82, 96])
         })
       }),
       Object.freeze({
         id: 5,
         name: 'Master Loom',
-        subtitle: 'Complete the final clockwork assembly.',
+        difficultyTier: 'MASTER',
+        subtitle: 'Complete all 7 stitches across 4 mirrors with tight spool discipline.',
         targetSpools: 7,
         timeLimit: 80,
-        gearSpeedMultiplier: 1.6,
-        ambientIntensity: 0.34,
-        spoolCapacity: 120,
+        gearSpeedMultiplier: 1.65,
+        ambientIntensity: 0.35,
+        spoolCapacity: 112,
         wind: Object.freeze({
           maxStrength: 1.25,
           gustDuration: 7.0,
-          lullDuration: 2.2,
+          lullDuration: 2.0,
           alternateDirection: true
         }),
-        receiver: Object.freeze({ x: 920, y: 150 }),
+        receiver: Object.freeze({ x: 940, y: 290 }),
         mirrors: Object.freeze([
           Object.freeze({ id: 'M1', x: 640, y: 310, initialStep: 2, switchKey: '1' }),
-          Object.freeze({ id: 'M2', x: 360, y: 310, initialStep: 2, switchKey: '2' }),
-          Object.freeze({ id: 'M3', x: 360, y: 150, initialStep: 0, switchKey: '3' })
+          Object.freeze({ id: 'M2', x: 340, y: 310, initialStep: 0, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 340, y: 140, initialStep: 2, switchKey: '3' }),
+          Object.freeze({ id: 'M4', x: 940, y: 140, initialStep: 0, switchKey: '4' })
         ]),
         seamPattern: Object.freeze({
           id: 'master-clockwork',
           name: 'Master Clockwork',
-          targets: Object.freeze([14, 28, 42, 56, 70, 84, 98])
+          targets: Object.freeze([14, 28, 42, 56, 70, 84, 97])
         })
       })
     ])

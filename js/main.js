@@ -43,10 +43,15 @@
       gameConfig: GAME_CONFIG,
       ui: {
         stateOverlay: document.getElementById('state-overlay'),
+        stateCard: document.getElementById('state-card'),
         stateBadge: document.getElementById('state-badge'),
         stateHeading: document.getElementById('state-heading'),
         stateDescription: document.getElementById('state-description'),
+        levelGrid: document.getElementById('level-grid'),
         primaryActionBtn: document.getElementById('btn-primary-action'),
+        secondaryActionBtn: document.getElementById('btn-secondary-action'),
+        menuActionBtn: document.getElementById('btn-menu-action'),
+        controlsHint: document.getElementById('state-controls-hint'),
         muteBtn: document.getElementById('btn-mute-toggle'),
         volumeSlider: document.getElementById('volume-slider')
       }

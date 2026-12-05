@@ -18,29 +18,144 @@
       this._pos = bobbinConfig.POSITION;
       this._dim = bobbinConfig.DIMENSIONS;
       this._anim = bobbinConfig.ANIMATION;
+      this._physics = bobbinConfig.PHYSICS;
       this._colors = bobbinConfig.COLORS;
 
       this._rotationAngle = 0;
+      this._angularVelocity = 0;
       this._idleTime = 0;
+      this._activeInputDir = 0;
+      this._isDraggingCrank = false;
+      this._lastPointerAngle = null;
+    }
+
+    /** @returns {number} Current angular velocity in rad/s. */
+    get angularVelocity() {
+      return this._angularVelocity;
+    }
+
+    /** @returns {number} Maximum configured angular speed in rad/s. */
+    get maxAngularSpeed() {
+      return this._physics.MAX_ANGULAR_SPEED;
+    }
+
+    /** @returns {number} Normalized speed from 0 to 1. */
+    get normalizedSpeed() {
+      return Math.min(1, Math.abs(this._angularVelocity) / this._physics.MAX_ANGULAR_SPEED);
+    }
+
+    /** @returns {number} -1 (CCW), 0 (idle), or 1 (CW). */
+    get direction() {
+      if (Math.abs(this._angularVelocity) < this._physics.STOP_THRESHOLD) {
+        return 0;
+      }
+      return this._angularVelocity > 0 ? 1 : -1;
     }
 
     /**
-     * Advances subtle idle rotation and mechanical glow animation (no momentum physics).
+     * Advances subtle idle rotation and mechanical glow animation (used outside PLAYING).
      * @param {number} dt - Delta time in seconds.
      * @param {number} [speedMultiplier=1] - Optional level speed multiplier.
      */
     update(dt, speedMultiplier = 1) {
+      if (dt <= 0) {
+        return;
+      }
       this._idleTime += dt;
+      this._activeInputDir = 0;
+      this._angularVelocity = 0;
+      this._isDraggingCrank = false;
+      this._lastPointerAngle = null;
       this._rotationAngle =
         (this._rotationAngle + this._anim.idleRotationSpeed * speedMultiplier * dt) % (Math.PI * 2);
     }
 
     /**
-     * Resets idle animation timers.
+     * Updates crank input, rotational acceleration, momentum, and friction during PLAYING.
+     * @param {number} dt - Delta time in seconds.
+     * @param {object} inputData
+     * @param {number} [inputData.keyboardDir=0] - -1, 0, or +1 from keyboard input.
+     * @param {object} [inputData.mouse] - Mouse state from InputManager.
+     */
+    updatePhysics(dt, inputData = {}) {
+      if (dt <= 0) {
+        return;
+      }
+
+      this._idleTime += dt;
+
+      const keyboardDir = inputData.keyboardDir || 0;
+      const mouse = inputData.mouse || null;
+      let mouseTorque = 0;
+
+      if (mouse && mouse.isDown) {
+        const pointerAngle = Math.atan2(mouse.y - this._pos.y, mouse.x - this._pos.x);
+
+        if (!this._isDraggingCrank || mouse.justPressed || this._lastPointerAngle === null) {
+          this._isDraggingCrank = true;
+          this._lastPointerAngle = pointerAngle;
+        } else {
+          let dAngle = pointerAngle - this._lastPointerAngle;
+          if (dAngle > Math.PI) {
+            dAngle -= Math.PI * 2;
+          } else if (dAngle < -Math.PI) {
+            dAngle += Math.PI * 2;
+          }
+
+          const maxStep = this._physics.MAX_MOUSE_ANGULAR_STEP;
+          const clampedStep = Math.max(-maxStep, Math.min(maxStep, dAngle));
+          mouseTorque = (clampedStep / dt) * this._physics.MOUSE_TORQUE_GAIN;
+          this._lastPointerAngle = pointerAngle;
+        }
+      } else {
+        this._isDraggingCrank = false;
+        this._lastPointerAngle = null;
+      }
+
+      const maxAccel = this._physics.ACCELERATION;
+      const keyboardAccel = keyboardDir * maxAccel;
+      const clampedMouseAccel = Math.max(-maxAccel * 1.5, Math.min(maxAccel * 1.5, mouseTorque));
+      const totalAccel = keyboardAccel + clampedMouseAccel;
+
+      this._activeInputDir = totalAccel !== 0 ? Math.sign(totalAccel) : 0;
+
+      // Apply smooth rotational acceleration
+      this._angularVelocity += totalAccel * dt;
+
+      // Apply framerate-independent friction damping
+      this._angularVelocity *= Math.exp(-this._physics.FRICTION * dt);
+
+      // Apply gentle linear drag when coasting so the bobbin settles cleanly
+      if (totalAccel === 0 && this._angularVelocity !== 0) {
+        const drag = this._physics.LINEAR_DRAG * dt;
+        if (Math.abs(this._angularVelocity) <= drag) {
+          this._angularVelocity = 0;
+        } else {
+          this._angularVelocity -= Math.sign(this._angularVelocity) * drag;
+        }
+      }
+
+      if (Math.abs(this._angularVelocity) < this._physics.STOP_THRESHOLD && totalAccel === 0) {
+        this._angularVelocity = 0;
+      }
+
+      // Clamp to realistic maximum angular speed
+      const maxSpeed = this._physics.MAX_ANGULAR_SPEED;
+      this._angularVelocity = Math.max(-maxSpeed, Math.min(maxSpeed, this._angularVelocity));
+
+      this._rotationAngle = (this._rotationAngle + this._angularVelocity * dt) % (Math.PI * 2);
+    }
+
+    /**
+     * Resets rotation, velocity, and drag state cleanly.
      */
     reset() {
       this._rotationAngle = 0;
+      this._angularVelocity = 0;
       this._idleTime = 0;
+      this._activeInputDir = 0;
+      this._isDraggingCrank = false;
+      this._lastPointerAngle = null;
     }
 
     /**
@@ -74,6 +189,10 @@
 
       // Central machined steel axle passing through both flanges and bearings
       this._drawCentralAxle(ctx, leftFlangeX, rightFlangeX, cy);
+
+      // Interactive crank arm & directional motion arc on right side
+      this._drawMotionFeedbackArc(ctx, rightFlangeX + this._dim.flangeThickness, cy);
+      this._drawCrankHandle(ctx, rightFlangeX + this._dim.flangeThickness, cy);
 
       ctx.restore();
     }
@@ -376,6 +495,108 @@
       const notchY = cy + Math.sin(this._rotationAngle) * (r * 0.45);
       ctx.fillStyle = this._colors.STEEL_SHADOW;
       ctx.fillRect(rightStart + 6, notchY - 1.5, Math.max(8, totalWidth * 0.04), 3);
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawMotionFeedbackArc(ctx, faceX, cy) {
+      const speedNorm = this.normalizedSpeed;
+      if (speedNorm < 0.03) {
+        return;
+      }
+
+      const dir = this.direction;
+      if (dir === 0) {
+        return;
+      }
+
+      const arcRadius = this._dim.flangeRadius + 14;
+      const sweep = (0.35 + speedNorm * 0.95) * dir;
+      const startAngle = this._rotationAngle - sweep;
+      const endAngle = this._rotationAngle;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(faceX, cy, arcRadius, startAngle, endAngle, dir < 0);
+      ctx.strokeStyle = `rgba(243, 170, 110, ${0.25 + speedNorm * 0.55})`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Arrowhead at leading tip of motion arc
+      const tipX = faceX + Math.cos(endAngle) * arcRadius;
+      const tipY = cy + Math.sin(endAngle) * arcRadius;
+      const tangent = endAngle + (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+
+      ctx.fillStyle = this._colors.COPPER_HIGHLIGHT;
+      ctx.beginPath();
+      ctx.moveTo(tipX + Math.cos(tangent) * 6, tipY + Math.sin(tangent) * 6);
+      ctx.lineTo(tipX + Math.cos(tangent + 2.4) * 5, tipY + Math.sin(tangent + 2.4) * 5);
+      ctx.lineTo(tipX + Math.cos(tangent - 2.4) * 5, tipY + Math.sin(tangent - 2.4) * 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawCrankHandle(ctx, faceX, cy) {
+      const armLen = this._physics.CRANK_ARM_LENGTH;
+      const handleR = this._physics.CRANK_HANDLE_RADIUS;
+      const pivotX = faceX + this._dim.axleOverhang + 2;
+      const handleX = pivotX + Math.cos(this._rotationAngle) * armLen * 0.55;
+      const handleY = cy + Math.sin(this._rotationAngle) * armLen;
+
+      ctx.save();
+
+      // Steel crank arm
+      ctx.beginPath();
+      ctx.moveTo(pivotX, cy);
+      ctx.lineTo(handleX, handleY);
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = this._colors.STEEL_SHADOW;
+      ctx.stroke();
+
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = this._colors.STEEL_HIGHLIGHT;
+      ctx.stroke();
+
+      // Pivot collar
+      ctx.beginPath();
+      ctx.arc(pivotX, cy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = this._colors.BRASS_MID;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = this._colors.BRASS_HIGHLIGHT;
+      ctx.stroke();
+
+      // Copper/brass crank grip knob (highlights when driven or dragged)
+      const isActive = this._isDraggingCrank || this._activeInputDir !== 0;
+      if (isActive) {
+        ctx.shadowColor = this._colors.COPPER_HIGHLIGHT;
+        ctx.shadowBlur = 12;
+      }
+
+      const knobGrad = ctx.createRadialGradient(
+        handleX - 2,
+        handleY - 2,
+        1,
+        handleX,
+        handleY,
+        handleR
+      );
+      knobGrad.addColorStop(0, this._colors.COPPER_HIGHLIGHT);
+      knobGrad.addColorStop(0.6, this._colors.COPPER_MID);
+      knobGrad.addColorStop(1, this._colors.COPPER_SHADOW);
+
+      ctx.beginPath();
+      ctx.arc(handleX, handleY, handleR, 0, Math.PI * 2);
+      ctx.fillStyle = knobGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = isActive ? this._colors.BRASS_HIGHLIGHT : this._colors.BRASS_MID;
+      ctx.stroke();
 
       ctx.restore();
     }

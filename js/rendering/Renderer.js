@@ -47,8 +47,9 @@
      * @param {object} [levelData] - Active level configuration.
      * @param {number} [totalLevels=5] - Total configured levels.
      * @param {ns.Bobbin} [bobbin=null] - Central bobbin instance.
+     * @param {ns.SeamPatternSystem} [seamPattern=null] - Active seam pattern tracker.
      */
-    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null) {
+    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null, seamPattern = null) {
       this._cm.clear();
       const ctx = this._cm.context;
       const w = this._cm.width;
@@ -67,6 +68,7 @@
       this._drawVignette(ctx, w, h);
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
+      this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
     }
 
     /**
@@ -445,6 +447,112 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
       ctx.fillText('A / D  •  ◄ / ►  •  DRAG CRANK', panelX + 12, panelY + 53);
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!seamPattern || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const panelW = 244;
+      const panelH = 64;
+      const panelX = w - panelW - 24;
+      const panelY = h - 88;
+
+      const targets = seamPattern.targets;
+      const completed = seamPattern.completedCount;
+      const total = seamPattern.totalCount;
+      const maxWinding = this._config.THREAD.MAX_WINDING || 100;
+      const windingRatio = Math.max(0, Math.min(1, seamPattern.currentWinding / maxWinding));
+      const pulse = seamPattern.feedbackIntensity;
+
+      ctx.save();
+
+      // Dark brushed metal panel
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.88)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+
+      if (seamPattern.isComplete || pulse > 0) {
+        ctx.strokeStyle = `rgba(243, 170, 110, ${seamPattern.isComplete ? 0.75 : 0.35 + pulse * 0.5})`;
+        ctx.lineWidth = 1.5;
+      } else {
+        ctx.strokeStyle = 'rgba(212, 166, 86, 0.35)';
+        ctx.lineWidth = 1;
+      }
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Header: Pattern Name & Stitch Count
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = seamPattern.isComplete ? this._palette.BRASS_GOLD : this._palette.COPPER_BRIGHT;
+      ctx.fillText(`SEAM: ${seamPattern.patternName.toUpperCase()}`, panelX + 12, panelY + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = seamPattern.isComplete ? this._palette.BRASS_GOLD : this._palette.STEEL_LIGHT;
+      ctx.fillText(
+        seamPattern.isComplete ? 'COMPLETE' : `${completed}/${total}`,
+        panelX + panelW - 12,
+        panelY + 20
+      );
+
+      // Thread winding progress track
+      const barX = panelX + 12;
+      const barY = panelY + 31;
+      const barW = panelW - 24;
+      const barH = 6;
+
+      ctx.fillStyle = '#0b0d11';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = '#2d333d';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (windingRatio > 0.005) {
+        const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        fillGrad.addColorStop(0, this._palette.COPPER_MID);
+        fillGrad.addColorStop(1, this._palette.BRASS_GOLD);
+        ctx.fillStyle = fillGrad;
+        ctx.fillRect(barX + 1, barY + 1, (barW - 2) * windingRatio, barH - 2);
+      }
+
+      // Stitch target checkpoint nodes along track
+      for (let i = 0; i < targets.length; i++) {
+        const ratio = Math.max(0, Math.min(1, targets[i] / maxWinding));
+        const nodeX = barX + ratio * barW;
+        const nodeY = barY + barH / 2;
+        const isDone = i < completed;
+        const isNext = i === completed && !seamPattern.isComplete;
+
+        ctx.beginPath();
+        ctx.arc(nodeX, nodeY, isNext ? 4.5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = isDone
+          ? this._palette.BRASS_GOLD
+          : isNext
+            ? this._palette.COPPER_BRIGHT
+            : '#171b22';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isDone ? '#fff0cf' : this._palette.BRASS_GOLD;
+        ctx.stroke();
+      }
+
+      // Footer feedback text
+      ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      if (seamPattern.isComplete) {
+        ctx.fillStyle = this._palette.BRASS_GOLD;
+        ctx.fillText('PATTERN LOCKED // SEAM COMPLETE', panelX + 12, panelY + 53);
+      } else if (pulse > 0.15) {
+        ctx.fillStyle = this._palette.COPPER_BRIGHT;
+        ctx.fillText('STITCH LOCKED!', panelX + 12, panelY + 53);
+      } else {
+        ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
+        ctx.fillText(`NEXT TARGET: ${seamPattern.nextTarget}% WINDING`, panelX + 12, panelY + 53);
+      }
 
       ctx.restore();
     }

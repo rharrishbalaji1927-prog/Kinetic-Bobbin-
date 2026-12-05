@@ -62,7 +62,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(12px, 2.5vw, 32px);
+  padding: clamp(46px, 4.5vw, 56px) clamp(12px, 2.5vw, 32px) clamp(12px, 2.5vw, 32px);
 }
 
 /* Unobtrusive workshop audio bar */

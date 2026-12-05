@@ -66,6 +66,7 @@
       this._drawDustMotes(ctx);
       this._drawVignette(ctx, w, h);
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
+      this._drawCrankTelemetry(ctx, h, gameState, bobbin);
     }
 
     /**
@@ -380,6 +381,71 @@
         w - 24,
         34
       );
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawCrankTelemetry(ctx, h, gameState, bobbin) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!bobbin || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const panelX = 24;
+      const panelY = h - 88;
+      const panelW = 244;
+      const panelH = 64;
+
+      const speedNorm = bobbin.normalizedSpeed;
+      const dir = bobbin.direction;
+      const rpm = Math.round((Math.abs(bobbin.angularVelocity) / (Math.PI * 2)) * 60);
+      const dirLabel = dir > 0 ? 'CW  ►' : dir < 0 ? '◄  CCW' : 'IDLE';
+
+      ctx.save();
+
+      // Dark brushed metal panel
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.88)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+      ctx.strokeStyle = 'rgba(212, 166, 86, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Direction & RPM header
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = dir !== 0 ? this._palette.COPPER_BRIGHT : this._palette.STEEL_LIGHT;
+      ctx.fillText(`CRANK: ${dirLabel}`, panelX + 12, panelY + 20);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillText(`${rpm} RPM`, panelX + panelW - 12, panelY + 20);
+
+      // Speed meter track
+      const barX = panelX + 12;
+      const barY = panelY + 29;
+      const barW = panelW - 24;
+      const barH = 8;
+
+      ctx.fillStyle = '#0b0d11';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = '#2d333d';
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (speedNorm > 0.005) {
+        const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        fillGrad.addColorStop(0, this._palette.COPPER_MID);
+        fillGrad.addColorStop(0.65, this._palette.COPPER_BRIGHT);
+        fillGrad.addColorStop(1, this._palette.BRASS_GOLD);
+        ctx.fillStyle = fillGrad;
+        ctx.fillRect(barX + 1, barY + 1, (barW - 2) * speedNorm, barH - 2);
+      }
+
+      // Control hint
+      ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
+      ctx.fillText('A / D  •  ◄ / ►  •  DRAG CRANK', panelX + 12, panelY + 53);
+
       ctx.restore();
     }
   }

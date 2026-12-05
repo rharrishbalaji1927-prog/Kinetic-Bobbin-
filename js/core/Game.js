@@ -159,7 +159,20 @@
       const levelData = this.levelManager.currentLevelData;
       const speedMult = levelData ? levelData.gearSpeedMultiplier : 1;
       this.renderer.update(dt, speedMult);
-      this.bobbin.update(dt, speedMult);
+
+      const left =
+        this.inputManager.isKeyDown('ArrowLeft') ||
+        this.inputManager.isKeyDown('a') ||
+        this.inputManager.isKeyDown('A');
+      const right =
+        this.inputManager.isKeyDown('ArrowRight') ||
+        this.inputManager.isKeyDown('d') ||
+        this.inputManager.isKeyDown('D');
+
+      const keyboardDir = (right ? 1 : 0) - (left ? 1 : 0);
+      const mouse = this.inputManager.getMouseState();
+
+      this.bobbin.updatePhysics(dt, { keyboardDir, mouse });
     }
 
     /** @private */
@@ -230,12 +243,14 @@
     /** @private */
     _startNewRun() {
       this.levelManager.reset();
+      this.bobbin.reset();
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
     /** @private */
     _retryCurrentLevel() {
       this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
+      this.bobbin.reset();
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -243,6 +258,7 @@
     _advanceOrReturnToMenu() {
       if (this.levelManager.hasNextLevel()) {
         this.levelManager.nextLevel();
+        this.bobbin.reset();
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -252,6 +268,7 @@
     /** @private */
     _returnToMenu() {
       this.levelManager.reset();
+      this.bobbin.reset();
       this.gameState.setState(this._config.STATES.MENU);
     }
 

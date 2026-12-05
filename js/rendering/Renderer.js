@@ -53,6 +53,7 @@
      * @param {ns.MirrorSystem} [mirrorSystem=null] - Active mirror & switch routing system.
      * @param {ns.TutorialSystem} [tutorialSystem=null] - Level 1 guided tutorial system.
      * @param {number|null} [pressureTimeRemaining=null] - High-pressure countdown seconds.
+     * @param {number} [levelIntroTimer=0] - Remaining seconds for level intro banner.
      */
     render(
       elapsedTime,
@@ -65,7 +66,8 @@
       windSystem = null,
       mirrorSystem = null,
       tutorialSystem = null,
-      pressureTimeRemaining = null
+      pressureTimeRemaining = null,
+      levelIntroTimer = 0
     ) {
       this._cm.clear();
       const ctx = this._cm.context;
@@ -89,7 +91,7 @@
       this._drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem);
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
       this._drawWindTelemetry(ctx, w, h, elapsedTime, gameState, windSystem);
-      this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
+      this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern, mirrorSystem);
       this._drawHighPressureTelemetry(
         ctx,
         elapsedTime,
@@ -99,6 +101,7 @@
         threadSystem
       );
       this._drawTutorialOverlay(ctx, w, h, elapsedTime, gameState, tutorialSystem, mirrorSystem);
+      this._drawLevelIntroBanner(ctx, w, gameState, levelData, totalLevels, levelIntroTimer);
     }
 
     /**
@@ -557,7 +560,7 @@
     }
 
     /** @private */
-    _drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern) {
+    _drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern, mirrorSystem) {
       const { PLAYING, PAUSED } = this._config.STATES;
       if (!seamPattern || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
         return;
@@ -652,8 +655,13 @@
         ctx.fillStyle = this._palette.BRASS_GOLD;
         ctx.fillText('PATTERN LOCKED // SEAM COMPLETE', panelX + 12, panelY + 53);
       } else if (!seamPattern.isPathAligned) {
+        const count = mirrorSystem ? mirrorSystem.mirrors.length : 3;
         ctx.fillStyle = '#e08b55';
-        ctx.fillText('ALIGN MIRRORS [1-3] TO STITCH', panelX + 12, panelY + 53);
+        ctx.fillText(
+          count > 1 ? `ALIGN MIRRORS [1-${count}] TO STITCH` : 'ALIGN MIRROR [1] TO STITCH',
+          panelX + 12,
+          panelY + 53
+        );
       } else if (pulse > 0.15) {
         ctx.fillStyle = this._palette.COPPER_BRIGHT;
         ctx.fillText('STITCH LOCKED!', panelX + 12, panelY + 53);
@@ -1151,6 +1159,54 @@
           panelY + 53
         );
       }
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawLevelIntroBanner(ctx, w, gameState, levelData, totalLevels, levelIntroTimer) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (
+        !levelData ||
+        levelIntroTimer <= 0 ||
+        (gameState.current !== PLAYING && gameState.current !== PAUSED)
+      ) {
+        return;
+      }
+
+      const duration = 3.2;
+      const elapsed = duration - levelIntroTimer;
+      const fadeIn = Math.min(1, elapsed / 0.25);
+      const fadeOut = Math.min(1, levelIntroTimer / 0.55);
+      const alpha = Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)));
+
+      const bannerW = 420;
+      const bannerH = 62;
+      const bannerX = (w - bannerW) / 2;
+      const bannerY = 64;
+      const tier = levelData.difficultyTier || 'CHALLENGE';
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.fillStyle = 'rgba(15, 18, 24, 0.92)';
+      ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
+      ctx.strokeStyle = 'rgba(212, 166, 86, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bannerX, bannerY, bannerW, bannerH);
+
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillText(`LEVEL ${levelData.id} OF ${totalLevels}  •  ${tier}`, w / 2, bannerY + 17);
+
+      ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = '#f2ebe1';
+      ctx.fillText(levelData.name.toUpperCase(), w / 2, bannerY + 36);
+
+      ctx.font = '500 10.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(205, 197, 186, 0.85)';
+      ctx.fillText(levelData.subtitle, w / 2, bannerY + 52);
 
       ctx.restore();
     }

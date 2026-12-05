@@ -19,6 +19,7 @@
       !ns.ThreadSystem ||
       !ns.SeamPatternSystem ||
       !ns.WindSystem ||
+      !ns.MirrorSystem ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

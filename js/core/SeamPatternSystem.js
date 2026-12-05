@@ -19,6 +19,7 @@
       this._isComplete = false;
       this._feedbackTimer = 0;
       this._currentWinding = 0;
+      this._isPathAligned = true;
 
       if (gameConfig && Array.isArray(gameConfig.LEVELS) && gameConfig.LEVELS.length > 0) {
         this.loadPatternForLevel(gameConfig.LEVELS[0]);
@@ -62,14 +63,17 @@
       this._isComplete = false;
       this._feedbackTimer = 0;
       this._currentWinding = 0;
+      this._isPathAligned = true;
     }
 
     /**
      * Advances pattern tracking using the active ThreadSystem state.
+     * Requires the mirror-redirected thread path to be aligned to lock stitches.
      * @param {number} dt - Delta time in seconds.
      * @param {ns.ThreadSystem} threadSystem
+     * @param {boolean} [isPathAligned=true] - Whether the mirror thread path reaches the receiver.
      */
-    update(dt, threadSystem) {
+    update(dt, threadSystem, isPathAligned = true) {
       if (dt <= 0 || !threadSystem) {
         return;
       }
@@ -79,8 +83,9 @@
       }
 
       this._currentWinding = threadSystem.windingAmount;
+      this._isPathAligned = Boolean(isPathAligned);
 
-      if (this._isComplete) {
+      if (this._isComplete || !this._isPathAligned) {
         return;
       }
 
@@ -147,6 +152,11 @@
     /** @returns {number} Normalized completion pulse intensity from 0 to 1. */
     get feedbackIntensity() {
       return Math.min(1, this._feedbackTimer / 0.65);
+    }
+
+    /** @returns {boolean} True when the redirected thread path is aligned with the receiver. */
+    get isPathAligned() {
+      return this._isPathAligned;
     }
   }
 

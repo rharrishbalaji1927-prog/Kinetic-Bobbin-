@@ -3,102 +3,53 @@
 
   /**
    * Application entry point for Kinetic Bobbin.
-   * Connects configuration, state management, canvas, renderer, and game loop
-   * without exposing unnecessary global variables.
+   * Bootstraps the central Game coordinator and loading sequence without global leaks.
    */
   function bootstrap() {
     const ns = window.KineticBobbin;
-    if (!ns || !ns.CONFIG || !ns.GameState || !ns.CanvasManager || !ns.Renderer || !ns.GameLoop) {
+    if (
+      !ns ||
+      !ns.CONFIG ||
+      !ns.GAME_CONFIG ||
+      !ns.GameState ||
+      !ns.CanvasManager ||
+      !ns.InputManager ||
+      !ns.LevelManager ||
+      !ns.Renderer ||
+      !ns.GameLoop ||
+      !ns.Game
+    ) {
       throw new Error('Kinetic Bobbin modules failed to load.');
     }
 
-    const { CONFIG, GameState, CanvasManager, Renderer, GameLoop } = ns;
+    const { CONFIG, GAME_CONFIG, Game } = ns;
 
-    const canvasEl = document.getElementById('game-canvas');
     const loadingScreenEl = document.getElementById('loading-screen');
     const loadingFillEl = document.getElementById('loading-fill');
     const loadingPercentEl = document.getElementById('loading-percent');
     const loadingStatusEl = document.getElementById('loading-status');
     const loadingProgressBarEl = document.getElementById('loading-progressbar');
 
-    const stateOverlayEl = document.getElementById('state-overlay');
-    const stateBadgeEl = document.getElementById('state-badge');
-    const stateHeadingEl = document.getElementById('state-heading');
-    const stateDescriptionEl = document.getElementById('state-description');
-    const primaryActionBtn = document.getElementById('btn-primary-action');
+    const game = new Game({
+      canvas: document.getElementById('game-canvas'),
+      config: CONFIG,
+      gameConfig: GAME_CONFIG,
+      ui: {
+        stateOverlay: document.getElementById('state-overlay'),
+        stateBadge: document.getElementById('state-badge'),
+        stateHeading: document.getElementById('state-heading'),
+        stateDescription: document.getElementById('state-description'),
+        primaryActionBtn: document.getElementById('btn-primary-action')
+      }
+    });
 
-    const canvasManager = new CanvasManager(canvasEl, CONFIG.CANVAS);
-    const gameState = new GameState(CONFIG.STATES, CONFIG.STATES.MENU);
-    const renderer = new Renderer(canvasManager, CONFIG);
-
-    const gameLoop = new GameLoop({
-      maxDeltaTime: CONFIG.LOOP.MAX_DELTA_TIME,
-      onUpdate: (dt) => {
-        gameState.update(dt);
-        renderer.update(dt);
+    window.addEventListener(
+      'beforeunload',
+      () => {
+        game.destroy();
       },
-      onRender: (elapsedTime) => {
-        renderer.render(elapsedTime, gameState);
-      }
-    });
-
-    /**
-     * Synchronizes the DOM overlay with the active GameState.
-     * @param {string} state
-     */
-    function syncStateOverlay(state) {
-      const { MENU, PLAYING, WIN, LOSE } = CONFIG.STATES;
-
-      if (state === PLAYING) {
-        stateOverlayEl.classList.add('is-hidden');
-        return;
-      }
-
-      stateOverlayEl.classList.remove('is-hidden');
-
-      if (state === MENU) {
-        stateBadgeEl.textContent = 'WORKSHOP READY';
-        stateHeadingEl.textContent = 'KINETIC BOBBIN';
-        stateDescriptionEl.textContent =
-          'Canvas & clockwork foundation online. Engage the mechanism to begin.';
-        primaryActionBtn.textContent = 'Enter Workshop';
-      } else if (state === WIN) {
-        stateBadgeEl.textContent = 'MECHANISM SYNCHRONIZED';
-        stateHeadingEl.textContent = 'CALIBRATION COMPLETE';
-        stateDescriptionEl.textContent = 'All tension springs aligned cleanly.';
-        primaryActionBtn.textContent = 'Return to Menu';
-      } else if (state === LOSE) {
-        stateBadgeEl.textContent = 'TENSION OVERLOAD';
-        stateHeadingEl.textContent = 'MECHANISM JAMMED';
-        stateDescriptionEl.textContent = 'Reset the workshop loom and try again.';
-        primaryActionBtn.textContent = 'Return to Menu';
-      }
-    }
-
-    gameState.onChange((nextState) => {
-      syncStateOverlay(nextState);
-    });
-
-    primaryActionBtn.addEventListener('click', () => {
-      if (gameState.is(CONFIG.STATES.MENU)) {
-        gameState.setState(CONFIG.STATES.PLAYING);
-      } else {
-        gameState.setState(CONFIG.STATES.MENU);
-      }
-    });
-
-    window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && gameState.is(CONFIG.STATES.PLAYING)) {
-        gameState.setState(CONFIG.STATES.MENU);
-      } else if (
-        (event.key === 'Enter' || event.key === ' ') &&
-        gameState.is(CONFIG.STATES.MENU) &&
-        loadingScreenEl.classList.contains('is-hidden')
-      ) {
-        event.preventDefault();
-        gameState.setState(CONFIG.STATES.PLAYING);
-      }
-    });
+      { once: true }
+    );
 
     /**
      * Runs the initial workshop loading sequence and reveals the canvas.
@@ -127,12 +78,12 @@
         } else {
           window.setTimeout(() => {
             loadingScreenEl.classList.add('is-hidden');
-            syncStateOverlay(gameState.current);
+            game.setReady();
           }, 260);
         }
       }
 
-      gameLoop.start();
+      game.start();
       window.setTimeout(advanceStage, 120);
     }
 
@@ -140,7 +91,7 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrap);
+    document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
   } else {
     bootstrap();
   }

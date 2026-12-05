@@ -1,0 +1,301 @@
+(function (ns) {
+  'use strict';
+
+  /**
+   * Central coordinator for Kinetic Bobbin.
+   * Connects CanvasManager, GameLoop, GameState, InputManager, LevelManager, and Renderer.
+   */
+  class Game {
+    /**
+     * @param {object} options
+     * @param {HTMLCanvasElement} options.canvas
+     * @param {object} options.ui - DOM overlay elements.
+     * @param {object} options.config - CONFIG constants.
+     * @param {object} options.gameConfig - GAME_CONFIG gameplay & level settings.
+     */
+    constructor({ canvas, ui, config, gameConfig }) {
+      this._config = config;
+      this._gameConfig = gameConfig;
+      this._ui = ui;
+      this._isReady = false;
+      this._destroyed = false;
+
+      this.canvasManager = new ns.CanvasManager(canvas, config.CANVAS);
+      this.gameState = new ns.GameState(config.STATES, config.STATES.MENU);
+      this.inputManager = new ns.InputManager(this.canvasManager);
+      this.levelManager = new ns.LevelManager(gameConfig);
+      this.renderer = new ns.Renderer(this.canvasManager, config);
+
+      this.gameLoop = new ns.GameLoop({
+        maxDeltaTime: config.LOOP.MAX_DELTA_TIME,
+        onUpdate: this._update.bind(this),
+        onRender: this._render.bind(this)
+      });
+
+      this._onPrimaryActionClick = this._handlePrimaryAction.bind(this);
+      this._unsubscribeState = this.gameState.onChange((nextState) => {
+        this._handleStateTransition(nextState);
+      });
+      this._unsubscribeLevel = this.levelManager.onChange(() => {
+        if (this.gameState.is(this._config.STATES.PLAYING)) {
+          this._syncStateOverlay(this.gameState.current);
+        }
+      });
+
+      if (this._ui && this._ui.primaryActionBtn) {
+        this._ui.primaryActionBtn.addEventListener('click', this._onPrimaryActionClick);
+      }
+    }
+
+    /**
+     * Starts the game loop and marks the game ready for input once loading finishes.
+     */
+    start() {
+      this.gameLoop.start();
+    }
+
+    /**
+     * Marks the initial loading sequence complete and reveals the MENU overlay.
+     */
+    setReady() {
+      this._isReady = true;
+      this._syncStateOverlay(this.gameState.current);
+    }
+
+    /**
+     * Cleanly tears down all subsystems and event listeners.
+     */
+    destroy() {
+      if (this._destroyed) {
+        return;
+      }
+      this._destroyed = true;
+
+      this.gameLoop.stop();
+      this.inputManager.destroy();
+      this.canvasManager.destroy();
+
+      if (this._unsubscribeState) {
+        this._unsubscribeState();
+        this._unsubscribeState = null;
+      }
+      if (this._unsubscribeLevel) {
+        this._unsubscribeLevel();
+        this._unsubscribeLevel = null;
+      }
+      if (this._ui && this._ui.primaryActionBtn) {
+        this._ui.primaryActionBtn.removeEventListener('click', this._onPrimaryActionClick);
+      }
+    }
+
+    /**
+     * Main per-frame update routed by current GameState.
+     * @param {number} dt
+     * @private
+     */
+    _update(dt) {
+      if (!this._isReady) {
+        this.gameState.update(dt);
+        this.renderer.update(dt);
+        this.inputManager.clearFrameState();
+        return;
+      }
+
+      const { MENU, PLAYING, PAUSED, WIN, LOSE } = this._config.STATES;
+      const state = this.gameState.current;
+
+      if (state !== PAUSED) {
+        this.gameState.update(dt);
+      }
+
+      if (state === MENU) {
+        this._updateMenu(dt);
+      } else if (state === PLAYING) {
+        this._updatePlaying(dt);
+      } else if (state === PAUSED) {
+        this._updatePaused();
+      } else if (state === WIN) {
+        this._updateWin(dt);
+      } else if (state === LOSE) {
+        this._updateLose(dt);
+      }
+
+      this.inputManager.clearFrameState();
+    }
+
+    /**
+     * Main per-frame render pass.
+     * @param {number} elapsedTime
+     * @private
+     */
+    _render(elapsedTime) {
+      this.renderer.render(
+        elapsedTime,
+        this.gameState,
+        this.levelManager.currentLevelData,
+        this.levelManager.totalLevels
+      );
+    }
+
+    /** @private */
+    _updateMenu(dt) {
+      this.renderer.update(dt);
+      if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
+        this._startNewRun();
+      }
+    }
+
+    /** @private */
+    _updatePlaying(dt) {
+      if (this.inputManager.consumeKeyPress('Escape')) {
+        this.gameState.setState(this._config.STATES.PAUSED);
+        return;
+      }
+
+      const levelData = this.levelManager.currentLevelData;
+      const speedMult = levelData ? levelData.gearSpeedMultiplier : 1;
+      this.renderer.update(dt, speedMult);
+    }
+
+    /** @private */
+    _updatePaused() {
+      if (
+        this.inputManager.consumeKeyPress('Escape') ||
+        this.inputManager.consumeKeyPress('Enter') ||
+        this.inputManager.consumeKeyPress('Space')
+      ) {
+        this.gameState.setState(this._config.STATES.PLAYING);
+      }
+    }
+
+    /** @private */
+    _updateWin(dt) {
+      this.renderer.update(dt * 0.5);
+      if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
+        this._advanceOrReturnToMenu();
+      } else if (this.inputManager.consumeKeyPress('Escape')) {
+        this._returnToMenu();
+      }
+    }
+
+    /** @private */
+    _updateLose(dt) {
+      this.renderer.update(dt * 0.25);
+      if (this.inputManager.consumeKeyPress('Enter') || this.inputManager.consumeKeyPress('Space')) {
+        this._retryCurrentLevel();
+      } else if (this.inputManager.consumeKeyPress('Escape')) {
+        this._returnToMenu();
+      }
+    }
+
+    /**
+     * Handles side effects when transitioning between states.
+     * @param {string} nextState
+     * @private
+     */
+    _handleStateTransition(nextState) {
+      this._syncStateOverlay(nextState);
+    }
+
+    /**
+     * Primary overlay button handler matching keyboard confirm actions.
+     * @private
+     */
+    _handlePrimaryAction() {
+      if (!this._isReady) {
+        return;
+      }
+
+      const { MENU, PAUSED, WIN, LOSE } = this._config.STATES;
+      const state = this.gameState.current;
+
+      if (state === MENU) {
+        this._startNewRun();
+      } else if (state === PAUSED) {
+        this.gameState.setState(this._config.STATES.PLAYING);
+      } else if (state === WIN) {
+        this._advanceOrReturnToMenu();
+      } else if (state === LOSE) {
+        this._retryCurrentLevel();
+      }
+    }
+
+    /** @private */
+    _startNewRun() {
+      this.levelManager.reset();
+      this.gameState.setState(this._config.STATES.PLAYING);
+    }
+
+    /** @private */
+    _retryCurrentLevel() {
+      this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
+      this.gameState.setState(this._config.STATES.PLAYING);
+    }
+
+    /** @private */
+    _advanceOrReturnToMenu() {
+      if (this.levelManager.hasNextLevel()) {
+        this.levelManager.nextLevel();
+        this.gameState.setState(this._config.STATES.PLAYING);
+      } else {
+        this._returnToMenu();
+      }
+    }
+
+    /** @private */
+    _returnToMenu() {
+      this.levelManager.reset();
+      this.gameState.setState(this._config.STATES.MENU);
+    }
+
+    /**
+     * Synchronizes the DOM overlay with the active state without altering workshop styling.
+     * @param {string} state
+     * @private
+     */
+    _syncStateOverlay(state) {
+      if (!this._ui || !this._ui.stateOverlay) {
+        return;
+      }
+
+      const { MENU, PLAYING, PAUSED, WIN, LOSE } = this._config.STATES;
+      const { stateOverlay, stateBadge, stateHeading, stateDescription, primaryActionBtn } = this._ui;
+      const level = this.levelManager.currentLevelData;
+
+      if (state === PLAYING) {
+        stateOverlay.classList.add('is-hidden');
+        return;
+      }
+
+      stateOverlay.classList.remove('is-hidden');
+
+      if (state === MENU) {
+        stateBadge.textContent = 'WORKSHOP READY';
+        stateHeading.textContent = 'KINETIC BOBBIN';
+        stateDescription.textContent =
+          'Canvas & clockwork foundation online. Press Enter, Space, or click below to begin.';
+        primaryActionBtn.textContent = 'Enter Workshop';
+      } else if (state === PAUSED) {
+        stateBadge.textContent = `LEVEL ${level.id} OF ${this.levelManager.totalLevels} // PAUSED`;
+        stateHeading.textContent = 'WORKSHOP PAUSED';
+        stateDescription.textContent = `${level.name} — Press Esc, Enter, or Space to resume.`;
+        primaryActionBtn.textContent = 'Resume Workshop';
+      } else if (state === WIN) {
+        const hasNext = this.levelManager.hasNextLevel();
+        stateBadge.textContent = `LEVEL ${level.id} COMPLETE`;
+        stateHeading.textContent = hasNext ? 'CALIBRATION COMPLETE' : 'MASTER LOOM COMPLETE';
+        stateDescription.textContent = hasNext
+          ? 'All tension springs aligned cleanly. Proceed to the next mechanism.'
+          : 'All 5 workshop mechanisms calibrated cleanly.';
+        primaryActionBtn.textContent = hasNext ? 'Next Level' : 'Return to Menu';
+      } else if (state === LOSE) {
+        stateBadge.textContent = `LEVEL ${level.id} // OVERLOAD`;
+        stateHeading.textContent = 'MECHANISM JAMMED';
+        stateDescription.textContent = 'Reset the workshop loom and try again.';
+        primaryActionBtn.textContent = 'Retry Level';
+      }
+    }
+  }
+
+  ns.Game = Game;
+})(window.KineticBobbin = window.KineticBobbin || {});

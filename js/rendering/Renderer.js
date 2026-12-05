@@ -15,15 +15,18 @@
       this._config = config;
       this._palette = config.PALETTE;
       this._dustMotes = this._createDustMotes(config.WORKSHOP.DUST_MOTE_COUNT);
+      this._gearTime = 0;
     }
 
     /**
-     * Updates ambient visual animations (dust motes, etc.).
+     * Updates ambient visual animations (dust motes, gears, etc.).
      * @param {number} dt - Delta time in seconds.
+     * @param {number} [speedMultiplier=1] - Optional gear speed multiplier.
      */
-    update(dt) {
+    update(dt, speedMultiplier = 1) {
       const w = this._cm.width;
       const h = this._cm.height;
+      this._gearTime += dt * speedMultiplier;
 
       for (let i = 0; i < this._dustMotes.length; i++) {
         const mote = this._dustMotes[i];
@@ -41,8 +44,10 @@
      * Draws a full frame of the workshop environment.
      * @param {number} elapsedTime - Total elapsed seconds.
      * @param {ns.GameState} gameState - Current game state instance.
+     * @param {object} [levelData] - Active level configuration.
+     * @param {number} [totalLevels=5] - Total configured levels.
      */
-    render(elapsedTime, gameState) {
+    render(elapsedTime, gameState, levelData, totalLevels = 5) {
       this._cm.clear();
       const ctx = this._cm.context;
       const w = this._cm.width;
@@ -51,12 +56,12 @@
       this._drawBackground(ctx, w, h);
       this._drawWallPanelsAndGrid(ctx, w, h);
       this._drawPipes(ctx, w, h);
-      this._drawGears(ctx, elapsedTime);
-      this._drawWorkbench(ctx, w, h, elapsedTime);
+      this._drawGears(ctx, this._gearTime);
+      this._drawWorkbench(ctx, w, h, this._gearTime);
       this._drawOverheadLampGlow(ctx, w, h);
       this._drawDustMotes(ctx);
       this._drawVignette(ctx, w, h);
-      this._drawStateTelemetry(ctx, w, gameState);
+      this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
     }
 
     /**
@@ -364,20 +369,29 @@
     }
 
     /** @private */
-    _drawStateTelemetry(ctx, w, gameState) {
-      if (gameState.current !== this._config.STATES.PLAYING) {
+    _drawStateTelemetry(ctx, w, gameState, levelData, totalLevels) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (gameState.current !== PLAYING && gameState.current !== PAUSED) {
         return;
       }
 
+      const levelLabel = levelData
+        ? `LEVEL ${levelData.id}/${totalLevels}: ${levelData.name.toUpperCase()}`
+        : `STATE: ${gameState.current}`;
+
       ctx.save();
       ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(242, 235, 225, 0.72)';
+      ctx.fillStyle = 'rgba(242, 235, 225, 0.78)';
       ctx.textAlign = 'left';
-      ctx.fillText(`STATE: ${gameState.current}`, 24, 34);
+      ctx.fillText(levelLabel, 24, 34);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(212, 166, 86, 0.78)';
-      ctx.fillText('PRESS ESC FOR WORKSHOP MENU', w - 24, 34);
+      ctx.fillStyle = 'rgba(212, 166, 86, 0.82)';
+      ctx.fillText(
+        gameState.current === PAUSED ? 'PAUSED // PRESS ESC TO RESUME' : 'PRESS ESC TO PAUSE',
+        w - 24,
+        34
+      );
       ctx.restore();
     }
   }

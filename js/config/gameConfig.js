@@ -64,13 +64,13 @@
           steamAlpha: 0.2
         }),
         targetSpools: 4,
-        timeLimit: 45,
+        timeLimit: 48,
         gearSpeedMultiplier: 1.35,
         ambientIntensity: 0.3,
-        spoolCapacity: 118,
+        spoolCapacity: 122,
         highPressure: Object.freeze({
           enabled: true,
-          timeLimit: 45,
+          timeLimit: 48,
           warningThreshold: 12,
           criticalThreshold: 6
         }),
@@ -147,9 +147,9 @@
         timeLimit: 75,
         gearSpeedMultiplier: 1.5,
         ambientIntensity: 0.31,
-        spoolCapacity: 118,
+        spoolCapacity: 120,
         wind: Object.freeze({
-          maxStrength: 1.12,
+          maxStrength: 1.08,
           gustDuration: 6.5,
           lullDuration: 2.3,
           alternateDirection: true
@@ -185,11 +185,11 @@
         timeLimit: 80,
         gearSpeedMultiplier: 1.65,
         ambientIntensity: 0.35,
-        spoolCapacity: 112,
+        spoolCapacity: 116,
         wind: Object.freeze({
-          maxStrength: 1.25,
+          maxStrength: 1.18,
           gustDuration: 7.0,
-          lullDuration: 2.0,
+          lullDuration: 2.2,
           alternateDirection: true
         }),
         receiver: Object.freeze({ x: 940, y: 290 }),

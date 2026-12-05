@@ -1,0 +1,66 @@
+(function (ns) {
+  'use strict';
+
+  /**
+   * Centralized gameplay settings and level definitions (supports up to 5 levels).
+   */
+  const GAME_CONFIG = Object.freeze({
+    MAX_LEVELS: 5,
+
+    GAMEPLAY: Object.freeze({
+      DEFAULT_TENSION_LIMIT: 100,
+      BASE_GEAR_SPEED_MULTIPLIER: 1.0,
+      INPUT_REPEAT_DELAY: 0.18
+    }),
+
+    LEVELS: Object.freeze([
+      Object.freeze({
+        id: 1,
+        name: 'Brass Ignition',
+        subtitle: 'Calibrate the primary copper spool.',
+        targetSpools: 3,
+        timeLimit: 60,
+        gearSpeedMultiplier: 1.0,
+        ambientIntensity: 0.24
+      }),
+      Object.freeze({
+        id: 2,
+        name: 'Twin Escapement',
+        subtitle: 'Synchronize opposing tension springs.',
+        targetSpools: 4,
+        timeLimit: 65,
+        gearSpeedMultiplier: 1.15,
+        ambientIntensity: 0.26
+      }),
+      Object.freeze({
+        id: 3,
+        name: 'Copper Conduit',
+        subtitle: 'Route kinetic torque past steam valves.',
+        targetSpools: 5,
+        timeLimit: 70,
+        gearSpeedMultiplier: 1.3,
+        ambientIntensity: 0.28
+      }),
+      Object.freeze({
+        id: 4,
+        name: 'Flywheel Overdrive',
+        subtitle: 'Maintain balance under high-speed gears.',
+        targetSpools: 6,
+        timeLimit: 75,
+        gearSpeedMultiplier: 1.45,
+        ambientIntensity: 0.3
+      }),
+      Object.freeze({
+        id: 5,
+        name: 'Master Loom',
+        subtitle: 'Complete the final clockwork assembly.',
+        targetSpools: 7,
+        timeLimit: 80,
+        gearSpeedMultiplier: 1.6,
+        ambientIntensity: 0.34
+      })
+    ])
+  });
+
+  ns.GAME_CONFIG = GAME_CONFIG;
+})(window.KineticBobbin = window.KineticBobbin || {});

@@ -22,6 +22,7 @@
     STATES: Object.freeze({
       MENU: 'MENU',
       PLAYING: 'PLAYING',
+      PAUSED: 'PAUSED',
       WIN: 'WIN',
       LOSE: 'LOSE'
     }),

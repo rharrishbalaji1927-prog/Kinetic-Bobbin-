@@ -58,17 +58,26 @@
         </div>
       </section>
 
-      <!-- Lightweight Menu / State Overlay (shown after loading completes) -->
+      <!-- Polished Menu / Level Select / Pause / Win / Lose Overlay -->
       <section class="state-overlay is-hidden" id="state-overlay" aria-live="polite">
-        <div class="state-card">
+        <div class="state-card" id="state-card">
           <p class="state-badge" id="state-badge">WORKSHOP READY</p>
           <h2 class="state-heading" id="state-heading">KINETIC BOBBIN</h2>
           <p class="state-description" id="state-description">
             Canvas &amp; clockwork foundation online. Engage the mechanism to begin.
           </p>
+
+          <!-- 5-Level Selection Grid (shown in MENU) -->
+          <div class="level-grid" id="level-grid" role="listbox" aria-label="Select Workshop Level"></div>
+
           <div class="state-actions">
             <button type="button" class="btn-copper" id="btn-primary-action">Enter Workshop</button>
+            <button type="button" class="btn-steel is-hidden" id="btn-secondary-action">Restart Level</button>
+            <button type="button" class="btn-steel is-hidden" id="btn-menu-action">Main Menu</button>
           </div>
+          <p class="state-controls-hint" id="state-controls-hint">
+            USE ◄ / ► TO SELECT LEVEL  •  ENTER / SPACE TO START
+          </p>
         </div>
       </section>
     </div>

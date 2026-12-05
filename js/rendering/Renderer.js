@@ -46,8 +46,9 @@
      * @param {ns.GameState} gameState - Current game state instance.
      * @param {object} [levelData] - Active level configuration.
      * @param {number} [totalLevels=5] - Total configured levels.
+     * @param {ns.Bobbin} [bobbin=null] - Central bobbin instance.
      */
-    render(elapsedTime, gameState, levelData, totalLevels = 5) {
+    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null) {
       this._cm.clear();
       const ctx = this._cm.context;
       const w = this._cm.width;
@@ -57,7 +58,10 @@
       this._drawWallPanelsAndGrid(ctx, w, h);
       this._drawPipes(ctx, w, h);
       this._drawGears(ctx, this._gearTime);
-      this._drawWorkbench(ctx, w, h, this._gearTime);
+      this._drawWorkbench(ctx, w, h);
+      if (bobbin) {
+        bobbin.render(ctx);
+      }
       this._drawOverheadLampGlow(ctx, w, h);
       this._drawDustMotes(ctx);
       this._drawVignette(ctx, w, h);
@@ -285,7 +289,7 @@
     }
 
     /** @private */
-    _drawWorkbench(ctx, w, h, elapsedTime) {
+    _drawWorkbench(ctx, w, h) {
       const benchY = h - 116;
 
       // Workbench surface
@@ -300,31 +304,15 @@
       ctx.fillStyle = this._palette.WORKBENCH_BODY;
       ctx.fillRect(0, benchY + 16, w, h - (benchY + 16));
 
-      // Central kinetic bobbin pedestal silhouette
+      // Central kinetic bobbin pedestal
       const cx = w / 2;
       const py = benchY;
 
       ctx.fillStyle = this._palette.STEEL_DARK;
-      ctx.fillRect(cx - 110, py - 14, 220, 14);
+      ctx.fillRect(cx - 130, py - 14, 260, 14);
       ctx.strokeStyle = this._palette.BRASS_GOLD;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx - 110, py - 14, 220, 14);
-
-      // Subtle glowing copper bobbin resting on pedestal
-      const pulse = 0.75 + Math.sin(elapsedTime * 2.4) * 0.25;
-      ctx.save();
-      ctx.shadowColor = `rgba(227, 145, 79, ${0.45 * pulse})`;
-      ctx.shadowBlur = 18;
-
-      // Bobbin core
-      ctx.fillStyle = this._palette.COPPER_BRIGHT;
-      ctx.fillRect(cx - 18, py - 62, 36, 38);
-
-      // Bobbin flanges
-      ctx.fillStyle = this._palette.BRASS_GOLD;
-      ctx.fillRect(cx - 28, py - 68, 56, 7);
-      ctx.fillRect(cx - 28, py - 24, 56, 7);
-      ctx.restore();
+      ctx.strokeRect(cx - 130, py - 14, 260, 14);
     }
 
     /** @private */

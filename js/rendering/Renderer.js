@@ -15,11 +15,12 @@
       this._config = config;
       this._palette = config.PALETTE;
       this._dustMotes = this._createDustMotes(config.WORKSHOP.DUST_MOTE_COUNT);
+      this._steamPuffs = this._createSteamPuffs(10);
       this._gearTime = 0;
     }
 
     /**
-     * Updates ambient visual animations (dust motes, gears, etc.).
+     * Updates ambient visual animations (dust motes, steam puffs, gears, etc.).
      * @param {number} dt - Delta time in seconds.
      * @param {number} [speedMultiplier=1] - Optional gear speed multiplier.
      */
@@ -37,6 +38,19 @@
         if (mote.x > w) mote.x = 0;
         if (mote.y < 0) mote.y = h;
         if (mote.y > h) mote.y = 0;
+      }
+
+      for (let i = 0; i < this._steamPuffs.length; i++) {
+        const puff = this._steamPuffs[i];
+        puff.life += dt;
+        if (puff.life >= puff.maxLife) {
+          puff.life = 0;
+          puff.y = puff.originY;
+          puff.x = puff.originX + (Math.random() - 0.5) * 8;
+        } else {
+          puff.y -= puff.vy * dt;
+          puff.x += Math.sin(puff.life * 3 + i) * 6 * dt;
+        }
       }
     }
 
@@ -74,18 +88,21 @@
       const w = this._cm.width;
       const h = this._cm.height;
 
-      this._drawBackground(ctx, w, h);
-      this._drawWallPanelsAndGrid(ctx, w, h);
-      this._drawPipes(ctx, w, h);
+      const theme = (levelData && levelData.visualTheme) || null;
+
+      this._drawBackground(ctx, w, h, theme);
+      this._drawWallPanelsAndGrid(ctx, w, h, theme, levelData);
+      this._drawPipes(ctx, w, h, this._gearTime, levelData);
       this._drawGears(ctx, this._gearTime);
+      this._drawSteamPuffs(ctx, theme);
       this._drawWorkbench(ctx, w, h);
       this._drawMirrorSystem(ctx, elapsedTime, gameState, mirrorSystem);
       if (bobbin) {
         bobbin.render(ctx);
       }
       this._drawWindStreaks(ctx, w, h, elapsedTime, gameState, windSystem);
-      this._drawOverheadLampGlow(ctx, w, h);
-      this._drawDustMotes(ctx);
+      this._drawOverheadLampGlow(ctx, w, h, theme);
+      this._drawDustMotes(ctx, theme);
       this._drawVignette(ctx, w, h);
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
       this._drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem);
@@ -128,17 +145,44 @@
       return motes;
     }
 
+    /**
+     * Creates subtle rising steam puffs near left & right riser valves.
+     * @param {number} count
+     * @returns {Array<object>}
+     * @private
+     */
+    _createSteamPuffs(count) {
+      const puffs = [];
+      const w = this._cm.width;
+      for (let i = 0; i < count; i++) {
+        const isLeft = i % 2 === 0;
+        const originX = isLeft ? 88 : w - 88;
+        const originY = isLeft ? 245 : 330;
+        puffs.push({
+          originX,
+          originY,
+          x: originX,
+          y: originY - Math.random() * 45,
+          vy: 18 + Math.random() * 14,
+          life: Math.random() * 2.4,
+          maxLife: 2.2 + Math.random() * 0.8,
+          baseRadius: 5 + Math.random() * 6
+        });
+      }
+      return puffs;
+    }
+
     /** @private */
-    _drawBackground(ctx, w, h) {
+    _drawBackground(ctx, w, h, theme) {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, this._palette.BG_TOP);
-      grad.addColorStop(1, this._palette.BG_BOTTOM);
+      grad.addColorStop(0, theme ? theme.bgTop : this._palette.BG_TOP);
+      grad.addColorStop(1, theme ? theme.bgBottom : this._palette.BG_BOTTOM);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
     }
 
     /** @private */
-    _drawWallPanelsAndGrid(ctx, w, h) {
+    _drawWallPanelsAndGrid(ctx, w, h, theme, levelData) {
       // Subtle architectural blueprint grid
       ctx.strokeStyle = this._palette.GRID_LINE;
       ctx.lineWidth = 1;
@@ -156,7 +200,7 @@
       ctx.stroke();
 
       // Recessed dark steel wall paneling
-      ctx.strokeStyle = this._palette.WALL_TRIM;
+      ctx.strokeStyle = theme ? theme.wallTrim : this._palette.WALL_TRIM;
       ctx.lineWidth = 2;
       const panelWidth = 320;
       for (let x = 0; x < w; x += panelWidth) {
@@ -164,15 +208,53 @@
         this._drawRivet(ctx, x + 24, 28, 3);
         this._drawRivet(ctx, x + panelWidth - 24, 28, 3);
       }
+
+      // Far-edge structural steel columns for layered workshop depth
+      ctx.fillStyle = 'rgba(10, 12, 16, 0.55)';
+      ctx.fillRect(0, 0, 36, h - 116);
+      ctx.fillRect(w - 36, 0, 36, h - 116);
+      ctx.strokeStyle = theme ? theme.wallTrim : this._palette.WALL_TRIM;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(36, 0);
+      ctx.lineTo(36, h - 116);
+      ctx.moveTo(w - 36, 0);
+      ctx.lineTo(w - 36, h - 116);
+      ctx.stroke();
+
+      // Subtle Level 5 grand clockwork pendulum silhouette in deep background
+      if (levelData && levelData.id === 5) {
+        const swing = Math.sin(this._gearTime * 0.7) * 0.16;
+        ctx.save();
+        ctx.translate(w / 2, 72);
+        ctx.rotate(swing);
+        ctx.strokeStyle = 'rgba(212, 166, 86, 0.1)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 290);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 290, 22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(212, 166, 86, 0.08)';
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     /** @private */
-    _drawPipes(ctx, w, h) {
+    _drawPipes(ctx, w, h, animTime, levelData) {
       // Horizontal copper steam conduit near ceiling
       this._drawPipeSegment(ctx, 0, 72, w, 72, 14, this._palette.COPPER_DARK, this._palette.COPPER_MID);
       // Vertical left & right risers
       this._drawPipeSegment(ctx, 88, 72, 88, h - 110, 12, this._palette.STEEL_DARK, this._palette.STEEL_LIGHT);
       this._drawPipeSegment(ctx, w - 88, 72, w - 88, h - 110, 12, this._palette.STEEL_DARK, this._palette.STEEL_LIGHT);
+
+      // Animated overhead drive cable / shuttle marker along top conduit
+      const shuttleX = 120 + (((animTime * 48) % (w - 240) + (w - 240)) % (w - 240));
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fillRect(shuttleX - 6, 69, 12, 6);
 
       // Pipe joints / flanges
       const flangeXs = [88, 360, 640, 920, w - 88];
@@ -180,8 +262,12 @@
         this._drawFlange(ctx, flangeXs[i], 72, 10, 24);
       }
 
-      // Pressure gauge on left riser
-      this._drawPressureGauge(ctx, 88, 290, 22);
+      // Pressure gauge on left riser with oscillating needle
+      const isHighPressure = Boolean(levelData && levelData.highPressure && levelData.highPressure.enabled);
+      this._drawPressureGauge(ctx, 88, 290, 22, animTime, isHighPressure);
+
+      // Secondary steam valve wheel on right riser
+      this._drawValveWheel(ctx, w - 88, 345, 16, animTime * 0.45);
     }
 
     /** @private */
@@ -214,20 +300,24 @@
     }
 
     /** @private */
-    _drawPressureGauge(ctx, x, y, radius) {
+    _drawPressureGauge(ctx, x, y, radius, animTime = 0, isHighPressure = false) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = '#12151b';
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = this._palette.BRASS_GOLD;
+      ctx.strokeStyle = isHighPressure ? this._palette.COPPER_BRIGHT : this._palette.BRASS_GOLD;
       ctx.stroke();
 
-      // Gauge needle
+      // Gauge needle with subtle mechanical tremor
+      const baseAngle = isHighPressure ? -0.35 : -0.7;
+      const tremor = Math.sin(animTime * (isHighPressure ? 12 : 3.2)) * (isHighPressure ? 0.16 : 0.05);
+      const needleAngle = baseAngle + tremor;
+
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + radius * 0.55, y - radius * 0.45);
+      ctx.lineTo(x + Math.cos(needleAngle) * radius * 0.68, y + Math.sin(needleAngle) * radius * 0.68);
       ctx.strokeStyle = this._palette.COPPER_BRIGHT;
       ctx.lineWidth = 2;
       ctx.stroke();
@@ -236,6 +326,53 @@
       ctx.arc(x, y, 3, 0, Math.PI * 2);
       ctx.fillStyle = this._palette.BRASS_GOLD;
       ctx.fill();
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawValveWheel(ctx, x, y, radius, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = this._palette.COPPER_MID;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-radius, 0);
+      ctx.lineTo(radius, 0);
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(0, radius);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fillStyle = this._palette.BRASS_GOLD;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawSteamPuffs(ctx, theme) {
+      const baseAlpha = theme ? theme.steamAlpha : 0.14;
+      ctx.save();
+      for (let i = 0; i < this._steamPuffs.length; i++) {
+        const p = this._steamPuffs[i];
+        const progress = p.life / p.maxLife;
+        const alpha = Math.sin(progress * Math.PI) * baseAlpha;
+        if (alpha <= 0.005) {
+          continue;
+        }
+        const radius = p.baseRadius + progress * 10;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#cfd8e3';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -352,19 +489,19 @@
     }
 
     /** @private */
-    _drawOverheadLampGlow(ctx, w, h) {
+    _drawOverheadLampGlow(ctx, w, h, theme) {
       const cx = w / 2;
-      const grad = ctx.createRadialGradient(cx, 60, 20, cx, h * 0.48, w * 0.52);
-      grad.addColorStop(0, this._palette.AMBER_LAMP);
-      grad.addColorStop(0.5, this._palette.WARM_GLOW);
+      const grad = ctx.createRadialGradient(cx, 60, 20, cx, h * 0.48, w * 0.54);
+      grad.addColorStop(0, theme ? theme.lampColor : this._palette.AMBER_LAMP);
+      grad.addColorStop(0.5, theme ? theme.warmGlow : this._palette.WARM_GLOW);
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
     }
 
     /** @private */
-    _drawDustMotes(ctx) {
-      ctx.fillStyle = this._palette.DUST_MOTE;
+    _drawDustMotes(ctx, theme) {
+      ctx.fillStyle = theme ? theme.moteColor : this._palette.DUST_MOTE;
       for (let i = 0; i < this._dustMotes.length; i++) {
         const m = this._dustMotes[i];
         ctx.globalAlpha = m.alpha;

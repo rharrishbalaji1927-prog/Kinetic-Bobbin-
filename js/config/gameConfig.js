@@ -21,7 +21,12 @@
         targetSpools: 3,
         timeLimit: 60,
         gearSpeedMultiplier: 1.0,
-        ambientIntensity: 0.24
+        ambientIntensity: 0.24,
+        seamPattern: Object.freeze({
+          id: 'running-stitch',
+          name: 'Running Stitch',
+          targets: Object.freeze([25, 55, 85])
+        })
       }),
       Object.freeze({
         id: 2,
@@ -30,7 +35,12 @@
         targetSpools: 4,
         timeLimit: 65,
         gearSpeedMultiplier: 1.15,
-        ambientIntensity: 0.26
+        ambientIntensity: 0.26,
+        seamPattern: Object.freeze({
+          id: 'crossover-stitch',
+          name: 'Cross-Over Stitch',
+          targets: Object.freeze([20, 45, 70, 92])
+        })
       }),
       Object.freeze({
         id: 3,
@@ -39,7 +49,12 @@
         targetSpools: 5,
         timeLimit: 70,
         gearSpeedMultiplier: 1.3,
-        ambientIntensity: 0.28
+        ambientIntensity: 0.28,
+        seamPattern: Object.freeze({
+          id: 'triple-lockstitch',
+          name: 'Triple Lockstitch',
+          targets: Object.freeze([18, 36, 56, 76, 94])
+        })
       }),
       Object.freeze({
         id: 4,
@@ -48,7 +63,12 @@
         targetSpools: 6,
         timeLimit: 75,
         gearSpeedMultiplier: 1.45,
-        ambientIntensity: 0.3
+        ambientIntensity: 0.3,
+        seamPattern: Object.freeze({
+          id: 'spiral-overlock',
+          name: 'Spiral Overlock',
+          targets: Object.freeze([15, 30, 48, 65, 82, 96])
+        })
       }),
       Object.freeze({
         id: 5,
@@ -57,7 +77,12 @@
         targetSpools: 7,
         timeLimit: 80,
         gearSpeedMultiplier: 1.6,
-        ambientIntensity: 0.34
+        ambientIntensity: 0.34,
+        seamPattern: Object.freeze({
+          id: 'master-clockwork',
+          name: 'Master Clockwork',
+          targets: Object.freeze([14, 28, 42, 56, 70, 84, 98])
+        })
       })
     ])
   });

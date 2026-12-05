@@ -41,28 +41,35 @@
       }),
       Object.freeze({
         id: 2,
-        name: 'Twin Escapement',
-        subtitle: 'Synchronize opposing tension springs.',
+        name: 'High-Pressure Finale',
+        subtitle: 'Route 3 mirrors, resist fierce gusts, and finish before pressure peaks.',
         targetSpools: 4,
-        timeLimit: 65,
-        gearSpeedMultiplier: 1.15,
-        ambientIntensity: 0.26,
-        spoolCapacity: 135,
+        timeLimit: 45,
+        gearSpeedMultiplier: 1.35,
+        ambientIntensity: 0.3,
+        spoolCapacity: 118,
+        highPressure: Object.freeze({
+          enabled: true,
+          timeLimit: 45,
+          warningThreshold: 12,
+          criticalThreshold: 6
+        }),
         wind: Object.freeze({
-          maxStrength: 0.65,
-          gustDuration: 5.5,
-          lullDuration: 3.5,
+          maxStrength: 1.05,
+          gustDuration: 6.2,
+          lullDuration: 2.4,
           alternateDirection: true
         }),
-        receiver: Object.freeze({ x: 900, y: 120 }),
+        receiver: Object.freeze({ x: 380, y: 150 }),
         mirrors: Object.freeze([
-          Object.freeze({ id: 'M1', x: 640, y: 240, initialStep: 0, switchKey: '1' }),
-          Object.freeze({ id: 'M2', x: 900, y: 240, initialStep: 2, switchKey: '2' })
+          Object.freeze({ id: 'M1', x: 640, y: 290, initialStep: 0, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 920, y: 290, initialStep: 2, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 920, y: 150, initialStep: 0, switchKey: '3' })
         ]),
         seamPattern: Object.freeze({
           id: 'crossover-stitch',
-          name: 'Cross-Over Stitch',
-          targets: Object.freeze([20, 45, 70, 92])
+          name: 'Cross-Over Finale',
+          targets: Object.freeze([18, 42, 68, 94])
         })
       }),
       Object.freeze({

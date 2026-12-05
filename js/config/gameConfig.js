@@ -29,6 +29,10 @@
           lullDuration: 4.0,
           alternateDirection: false
         }),
+        receiver: Object.freeze({ x: 940, y: 220 }),
+        mirrors: Object.freeze([
+          Object.freeze({ id: 'M1', x: 640, y: 220, initialStep: 2, switchKey: '1' })
+        ]),
         seamPattern: Object.freeze({
           id: 'running-stitch',
           name: 'Running Stitch',
@@ -50,6 +54,11 @@
           lullDuration: 3.5,
           alternateDirection: true
         }),
+        receiver: Object.freeze({ x: 900, y: 120 }),
+        mirrors: Object.freeze([
+          Object.freeze({ id: 'M1', x: 640, y: 240, initialStep: 0, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 900, y: 240, initialStep: 2, switchKey: '2' })
+        ]),
         seamPattern: Object.freeze({
           id: 'crossover-stitch',
           name: 'Cross-Over Stitch',
@@ -71,6 +80,11 @@
           lullDuration: 3.0,
           alternateDirection: true
         }),
+        receiver: Object.freeze({ x: 380, y: 140 }),
+        mirrors: Object.freeze([
+          Object.freeze({ id: 'M1', x: 640, y: 280, initialStep: 2, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 380, y: 280, initialStep: 0, switchKey: '2' })
+        ]),
         seamPattern: Object.freeze({
           id: 'triple-lockstitch',
           name: 'Triple Lockstitch',
@@ -92,6 +106,12 @@
           lullDuration: 2.6,
           alternateDirection: true
         }),
+        receiver: Object.freeze({ x: 380, y: 160 }),
+        mirrors: Object.freeze([
+          Object.freeze({ id: 'M1', x: 640, y: 300, initialStep: 0, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 920, y: 300, initialStep: 2, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 920, y: 160, initialStep: 0, switchKey: '3' })
+        ]),
         seamPattern: Object.freeze({
           id: 'spiral-overlock',
           name: 'Spiral Overlock',
@@ -113,6 +133,12 @@
           lullDuration: 2.2,
           alternateDirection: true
         }),
+        receiver: Object.freeze({ x: 920, y: 150 }),
+        mirrors: Object.freeze([
+          Object.freeze({ id: 'M1', x: 640, y: 310, initialStep: 2, switchKey: '1' }),
+          Object.freeze({ id: 'M2', x: 360, y: 310, initialStep: 2, switchKey: '2' }),
+          Object.freeze({ id: 'M3', x: 360, y: 150, initialStep: 0, switchKey: '3' })
+        ]),
         seamPattern: Object.freeze({
           id: 'master-clockwork',
           name: 'Master Clockwork',

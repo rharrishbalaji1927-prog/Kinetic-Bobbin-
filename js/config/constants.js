@@ -139,6 +139,17 @@
         lullDuration: 3.5,
         alternateDirection: true
       })
+    }),
+
+    MIRRORS: Object.freeze({
+      ROTATION_STEP_RAD: Math.PI / 4,
+      ROTATION_SPEED: 14.0,
+      MIRROR_HALF_LENGTH: 28,
+      SWITCH_RADIUS: 14,
+      SWITCH_OFFSET_Y: 42,
+      RECEIVER_RADIUS: 18,
+      MAX_BOUNCES: 6,
+      THREAD_ORIGIN: Object.freeze({ x: 640, y: 428 })
     })
   });
 

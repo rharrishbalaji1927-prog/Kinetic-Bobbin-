@@ -50,6 +50,7 @@
      * @param {ns.SeamPatternSystem} [seamPattern=null] - Active seam pattern tracker.
      * @param {ns.ThreadSystem} [threadSystem=null] - Active thread & spool resource tracker.
      * @param {ns.WindSystem} [windSystem=null] - Active workshop wind system.
+     * @param {ns.MirrorSystem} [mirrorSystem=null] - Active mirror & switch routing system.
      */
     render(
       elapsedTime,
@@ -59,7 +60,8 @@
       bobbin = null,
       seamPattern = null,
       threadSystem = null,
-      windSystem = null
+      windSystem = null,
+      mirrorSystem = null
     ) {
       this._cm.clear();
       const ctx = this._cm.context;
@@ -71,6 +73,7 @@
       this._drawPipes(ctx, w, h);
       this._drawGears(ctx, this._gearTime);
       this._drawWorkbench(ctx, w, h);
+      this._drawMirrorSystem(ctx, elapsedTime, gameState, mirrorSystem);
       if (bobbin) {
         bobbin.render(ctx);
       }
@@ -635,12 +638,151 @@
       if (seamPattern.isComplete) {
         ctx.fillStyle = this._palette.BRASS_GOLD;
         ctx.fillText('PATTERN LOCKED // SEAM COMPLETE', panelX + 12, panelY + 53);
+      } else if (!seamPattern.isPathAligned) {
+        ctx.fillStyle = '#e08b55';
+        ctx.fillText('ALIGN MIRRORS [1-3] TO STITCH', panelX + 12, panelY + 53);
       } else if (pulse > 0.15) {
         ctx.fillStyle = this._palette.COPPER_BRIGHT;
         ctx.fillText('STITCH LOCKED!', panelX + 12, panelY + 53);
       } else {
         ctx.fillStyle = 'rgba(179, 171, 160, 0.75)';
         ctx.fillText(`NEXT TARGET: ${seamPattern.nextTarget}% WINDING`, panelX + 12, panelY + 53);
+      }
+
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawMirrorSystem(ctx, elapsedTime, gameState, mirrorSystem) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!mirrorSystem || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const path = mirrorSystem.threadPath;
+      const isAligned = mirrorSystem.isAligned;
+      const mirrors = mirrorSystem.mirrors;
+      const receiver = mirrorSystem.receiver;
+      const mirrorCfg = this._config.MIRRORS;
+
+      ctx.save();
+
+      // 1. Redirected thread beam path
+      if (path && path.length >= 2) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(path[0].x, path[0].y);
+        for (let i = 1; i < path.length; i++) {
+          ctx.lineTo(path[i].x, path[i].y);
+        }
+        ctx.strokeStyle = isAligned ? 'rgba(242, 207, 131, 0.35)' : 'rgba(227, 145, 79, 0.2)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.strokeStyle = isAligned ? this._palette.BRASS_GOLD : this._palette.COPPER_MID;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Target seam loom receiver
+      if (receiver) {
+        const r = mirrorCfg.RECEIVER_RADIUS;
+        const pulse = 0.5 + Math.sin(elapsedTime * 4) * 0.5;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(receiver.x, receiver.y, r + 5, 0, Math.PI * 2);
+        ctx.fillStyle = isAligned
+          ? 'rgba(212, 166, 86, 0.22)'
+          : `rgba(227, 145, 79, ${0.08 + pulse * 0.1})`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(receiver.x, receiver.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#151920';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = isAligned ? this._palette.BRASS_GOLD : this._palette.COPPER_MID;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(receiver.x, receiver.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = isAligned ? '#fff0cf' : this._palette.COPPER_DARK;
+        ctx.fill();
+
+        ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isAligned ? this._palette.BRASS_GOLD : 'rgba(179, 171, 160, 0.8)';
+        ctx.fillText(isAligned ? 'LOOM LOCKED' : 'LOOM TARGET', receiver.x, receiver.y - r - 8);
+        ctx.restore();
+      }
+
+      // 3. Rotating mirror panels & switches
+      const halfLen = mirrorCfg.MIRROR_HALF_LENGTH;
+      const switchR = mirrorCfg.SWITCH_RADIUS;
+
+      for (let i = 0; i < mirrors.length; i++) {
+        const m = mirrors[i];
+        const angleDeg = m.step * 45;
+
+        // Mounting bracket backplate
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 10, 0, Math.PI * 2);
+        ctx.fillStyle = this._palette.STEEL_DARK;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = this._palette.BRASS_DARK;
+        ctx.stroke();
+
+        // Rotating mirror bar
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.displayAngle);
+
+        // Brass backing
+        ctx.fillStyle = this._palette.BRASS_MID;
+        ctx.fillRect(-halfLen, -5, halfLen * 2, 10);
+        ctx.strokeStyle = this._palette.BRASS_DARK;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-halfLen, -5, halfLen * 2, 10);
+
+        // Reflective silvered steel face
+        ctx.fillStyle = '#dce4ee';
+        ctx.fillRect(-halfLen + 2, -2, halfLen * 2 - 4, 4);
+        ctx.restore();
+
+        // Angle readout badge
+        ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(242, 235, 225, 0.82)';
+        ctx.fillText(`${m.id} ${angleDeg}°`, m.x, m.y - 24);
+
+        // Switch connector stem
+        ctx.strokeStyle = this._palette.STEEL_DARK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y + 10);
+        ctx.lineTo(m.switchX, m.switchY - switchR);
+        ctx.stroke();
+
+        // Interactive Switch Pad
+        ctx.beginPath();
+        ctx.arc(m.switchX, m.switchY, switchR, 0, Math.PI * 2);
+        ctx.fillStyle = m.switchPulse > 0 ? this._palette.COPPER_BRIGHT : '#1b2028';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = m.switchPulse > 0 ? '#fff0cf' : this._palette.COPPER_BRIGHT;
+        ctx.stroke();
+
+        ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = m.switchPulse > 0 ? '#14100c' : this._palette.BRASS_GOLD;
+        ctx.fillText(m.switchKey, m.switchX, m.switchY + 0.5);
+        ctx.textBaseline = 'alphabetic';
       }
 
       ctx.restore();

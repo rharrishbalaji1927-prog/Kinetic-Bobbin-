@@ -48,8 +48,9 @@
      * @param {number} [totalLevels=5] - Total configured levels.
      * @param {ns.Bobbin} [bobbin=null] - Central bobbin instance.
      * @param {ns.SeamPatternSystem} [seamPattern=null] - Active seam pattern tracker.
+     * @param {ns.ThreadSystem} [threadSystem=null] - Active thread & spool resource tracker.
      */
-    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null, seamPattern = null) {
+    render(elapsedTime, gameState, levelData, totalLevels = 5, bobbin = null, seamPattern = null, threadSystem = null) {
       this._cm.clear();
       const ctx = this._cm.context;
       const w = this._cm.width;
@@ -67,6 +68,7 @@
       this._drawDustMotes(ctx);
       this._drawVignette(ctx, w, h);
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
+      this._drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem);
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
       this._drawSeamPatternTelemetry(ctx, w, h, gameState, seamPattern);
     }
@@ -383,6 +385,81 @@
         w - 24,
         34
       );
+      ctx.restore();
+    }
+
+    /** @private */
+    _drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem) {
+      const { PLAYING, PAUSED } = this._config.STATES;
+      if (!threadSystem || (gameState.current !== PLAYING && gameState.current !== PAUSED)) {
+        return;
+      }
+
+      const panelW = 244;
+      const panelH = 40;
+      const panelX = (w - panelW) / 2;
+      const panelY = 14;
+
+      const remaining = Math.ceil(threadSystem.spoolRemaining);
+      const capacity = Math.round(threadSystem.spoolCapacity);
+      const ratio = threadSystem.normalizedSpool;
+      const isLow = threadSystem.isLowSpool;
+      const isEmpty = threadSystem.isSpoolExhausted;
+      const lowPulse = isLow ? 0.5 + Math.sin(elapsedTime * 8) * 0.5 : 0;
+
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(17, 20, 26, 0.88)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+
+      if (isEmpty) {
+        ctx.strokeStyle = 'rgba(220, 82, 68, 0.85)';
+      } else if (isLow) {
+        ctx.strokeStyle = `rgba(227, 118, 68, ${0.45 + lowPulse * 0.45})`;
+      } else {
+        ctx.strokeStyle = 'rgba(212, 166, 86, 0.35)';
+      }
+      ctx.lineWidth = 1;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      // Header
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isEmpty
+        ? '#e05a47'
+        : isLow
+          ? '#f09454'
+          : this._palette.BRASS_GOLD;
+      ctx.fillText(isEmpty ? 'SPOOL: EMPTY' : isLow ? 'SPOOL: LOW' : 'SPOOL SUPPLY', panelX + 12, panelY + 17);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isEmpty ? '#e05a47' : 'rgba(242, 235, 225, 0.88)';
+      ctx.fillText(`${remaining}/${capacity}`, panelX + panelW - 12, panelY + 17);
+
+      // Spool bar
+      const barX = panelX + 12;
+      const barY = panelY + 24;
+      const barW = panelW - 24;
+      const barH = 7;
+
+      ctx.fillStyle = '#0b0d11';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = '#2d333d';
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (ratio > 0.005) {
+        const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        if (isLow) {
+          fillGrad.addColorStop(0, '#9e3b28');
+          fillGrad.addColorStop(1, '#e38047');
+        } else {
+          fillGrad.addColorStop(0, this._palette.COPPER_MID);
+          fillGrad.addColorStop(1, this._palette.BRASS_GOLD);
+        }
+        ctx.fillStyle = fillGrad;
+        ctx.fillRect(barX + 1, barY + 1, (barW - 2) * ratio, barH - 2);
+      }
+
       ctx.restore();
     }
 

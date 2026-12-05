@@ -101,7 +101,7 @@
     _handleKeyDown(event) {
       const key = this._normalizeKey(event);
 
-      if (key === 'Space') {
+      if (key === 'Space' || key === 'Tab') {
         event.preventDefault();
       }
 

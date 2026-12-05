@@ -20,6 +20,7 @@
       !ns.SeamPatternSystem ||
       !ns.WindSystem ||
       !ns.MirrorSystem ||
+      !ns.TutorialSystem ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

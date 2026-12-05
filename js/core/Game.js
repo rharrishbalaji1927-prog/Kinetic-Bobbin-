@@ -32,6 +32,8 @@
       this.windSystem.reset(this.levelManager.currentLevelData.wind);
       this.mirrorSystem = new ns.MirrorSystem(config.MIRRORS, config.CANVAS);
       this.mirrorSystem.loadLevel(this.levelManager.currentLevelData);
+      this.tutorialSystem = new ns.TutorialSystem();
+      this.tutorialSystem.reset(this.levelManager.currentLevelNumber);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this.gameLoop = new ns.GameLoop({
@@ -147,7 +149,8 @@
         this.seamPatternSystem,
         this.threadSystem,
         this.windSystem,
-        this.mirrorSystem
+        this.mirrorSystem,
+        this.tutorialSystem
       );
     }
 
@@ -192,6 +195,12 @@
       });
       this.threadSystem.update(dt, this.bobbin);
       this.seamPatternSystem.update(dt, this.threadSystem, this.mirrorSystem.isAligned);
+      this.tutorialSystem.update(dt, {
+        inputManager: this.inputManager,
+        bobbin: this.bobbin,
+        mirrorSystem: this.mirrorSystem,
+        seamPatternSystem: this.seamPatternSystem
+      });
 
       if (this.seamPatternSystem.isComplete) {
         this.gameState.setState(this._config.STATES.WIN);
@@ -274,6 +283,7 @@
       this.seamPatternSystem.loadPatternForLevel(levelData);
       this.windSystem.reset(levelData.wind);
       this.mirrorSystem.loadLevel(levelData);
+      this.tutorialSystem.reset(levelData.id);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -285,6 +295,7 @@
       this.seamPatternSystem.loadPatternForLevel(levelData);
       this.windSystem.reset(levelData.wind);
       this.mirrorSystem.loadLevel(levelData);
+      this.tutorialSystem.reset(levelData.id);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -297,6 +308,7 @@
         this.seamPatternSystem.loadPatternForLevel(levelData);
         this.windSystem.reset(levelData.wind);
         this.mirrorSystem.loadLevel(levelData);
+        this.tutorialSystem.reset(levelData.id);
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -312,6 +324,7 @@
       this.seamPatternSystem.loadPatternForLevel(levelData);
       this.windSystem.reset(levelData.wind);
       this.mirrorSystem.loadLevel(levelData);
+      this.tutorialSystem.reset(levelData.id);
       this.gameState.setState(this._config.STATES.MENU);
     }
 

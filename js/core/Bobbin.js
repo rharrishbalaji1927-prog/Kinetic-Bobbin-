@@ -215,14 +215,15 @@
 
     /** @private */
     _drawAmbientCoreGlow(ctx, cx, cy) {
-      const pulse = 0.75 + Math.sin(this._idleTime * this._anim.glowPulseSpeed) * 0.25;
-      const radius = this._dim.flangeRadius * 1.45;
+      const speedBoost = this.normalizedSpeed * 0.45;
+      const pulse = 0.75 + Math.sin(this._idleTime * this._anim.glowPulseSpeed) * 0.25 + speedBoost;
+      const radius = this._dim.flangeRadius * (1.45 + this.normalizedSpeed * 0.25);
 
       ctx.save();
       const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius);
       grad.addColorStop(0, this._colors.GLOW);
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.globalAlpha = pulse;
+      ctx.globalAlpha = Math.min(1, pulse);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -574,11 +575,12 @@
       ctx.strokeStyle = this._colors.BRASS_HIGHLIGHT;
       ctx.stroke();
 
-      // Copper/brass crank grip knob (highlights when driven or dragged)
+      // Copper/brass crank grip knob (highlights when driven, dragged, or carrying momentum)
+      const speedNorm = this.normalizedSpeed;
       const isActive = this._isDraggingCrank || this._activeInputDir !== 0;
-      if (isActive) {
+      if (isActive || speedNorm > 0.2) {
         ctx.shadowColor = this._colors.COPPER_HIGHLIGHT;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = isActive ? 14 : 6 + speedNorm * 10;
       }
 
       const knobGrad = ctx.createRadialGradient(

@@ -17,6 +17,7 @@
       this._dustMotes = this._createDustMotes(config.WORKSHOP.DUST_MOTE_COUNT);
       this._steamPuffs = this._createSteamPuffs(10);
       this._gearTime = 0;
+      this._displayedSpoolRatio = 1;
     }
 
     /**
@@ -68,6 +69,7 @@
      * @param {ns.TutorialSystem} [tutorialSystem=null] - Level 1 guided tutorial system.
      * @param {number|null} [pressureTimeRemaining=null] - High-pressure countdown seconds.
      * @param {number} [levelIntroTimer=0] - Remaining seconds for level intro banner.
+     * @param {ns.EffectsSystem} [effectsSystem=null] - Active particle & shake effects system.
      */
     render(
       elapsedTime,
@@ -81,7 +83,8 @@
       mirrorSystem = null,
       tutorialSystem = null,
       pressureTimeRemaining = null,
-      levelIntroTimer = 0
+      levelIntroTimer = 0,
+      effectsSystem = null
     ) {
       this._cm.clear();
       const ctx = this._cm.context;
@@ -89,6 +92,12 @@
       const h = this._cm.height;
 
       const theme = (levelData && levelData.visualTheme) || null;
+      const shake = effectsSystem ? effectsSystem.getShakeOffset() : { x: 0, y: 0 };
+
+      ctx.save();
+      if (shake.x !== 0 || shake.y !== 0) {
+        ctx.translate(shake.x, shake.y);
+      }
 
       this._drawBackground(ctx, w, h, theme);
       this._drawWallPanelsAndGrid(ctx, w, h, theme, levelData);
@@ -100,10 +109,16 @@
       if (bobbin) {
         bobbin.render(ctx);
       }
+      if (effectsSystem) {
+        effectsSystem.renderParticles(ctx);
+      }
       this._drawWindStreaks(ctx, w, h, elapsedTime, gameState, windSystem);
       this._drawOverheadLampGlow(ctx, w, h, theme);
       this._drawDustMotes(ctx, theme);
       this._drawVignette(ctx, w, h);
+
+      ctx.restore();
+
       this._drawStateTelemetry(ctx, w, gameState, levelData, totalLevels);
       this._drawSpoolTelemetry(ctx, w, elapsedTime, gameState, threadSystem);
       this._drawCrankTelemetry(ctx, h, gameState, bobbin);
@@ -118,6 +133,13 @@
         threadSystem
       );
       this._drawTutorialOverlay(ctx, w, h, elapsedTime, gameState, tutorialSystem, mirrorSystem);
+      if (
+        effectsSystem &&
+        (gameState.current === this._config.STATES.PLAYING ||
+          gameState.current === this._config.STATES.PAUSED)
+      ) {
+        effectsSystem.renderWindBanner(ctx, w, h);
+      }
       this._drawLevelIntroBanner(ctx, w, gameState, levelData, totalLevels, levelIntroTimer);
     }
 
@@ -570,12 +592,20 @@
 
       const remaining = Math.ceil(threadSystem.spoolRemaining);
       const capacity = Math.round(threadSystem.spoolCapacity);
-      const ratio = threadSystem.normalizedSpool;
+      const targetRatio = threadSystem.normalizedSpool;
+      this._displayedSpoolRatio += (targetRatio - this._displayedSpoolRatio) * 0.22;
+      const ratio = Math.max(0, Math.min(1, this._displayedSpoolRatio));
+      const isConsuming = this._displayedSpoolRatio - targetRatio > 0.004;
       const isLow = threadSystem.isLowSpool;
       const isEmpty = threadSystem.isSpoolExhausted;
       const lowPulse = isLow ? 0.5 + Math.sin(elapsedTime * 8) * 0.5 : 0;
 
       ctx.save();
+
+      if (isLow) {
+        ctx.shadowColor = `rgba(227, 118, 68, ${0.25 + lowPulse * 0.35})`;
+        ctx.shadowBlur = 10;
+      }
 
       ctx.fillStyle = 'rgba(17, 20, 26, 0.88)';
       ctx.fillRect(panelX, panelY, panelW, panelH);
@@ -584,6 +614,8 @@
         ctx.strokeStyle = 'rgba(220, 82, 68, 0.85)';
       } else if (isLow) {
         ctx.strokeStyle = `rgba(227, 118, 68, ${0.45 + lowPulse * 0.45})`;
+      } else if (isConsuming) {
+        ctx.strokeStyle = 'rgba(243, 170, 110, 0.6)';
       } else {
         ctx.strokeStyle = 'rgba(212, 166, 86, 0.35)';
       }

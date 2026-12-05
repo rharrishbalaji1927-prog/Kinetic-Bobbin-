@@ -126,6 +126,19 @@
       DEFAULT_SPOOL_CAPACITY: 135,
       SPOOL_CONSUMPTION_PER_RADIAN: 2.8,
       LOW_SPOOL_THRESHOLD: 0.25
+    }),
+
+    WIND: Object.freeze({
+      TORQUE_MULTIPLIER: 6.5,
+      TRANSITION_SMOOTHING: 3.5,
+      LULL_WARNING_SECONDS: 2.0,
+      INITIAL_LULL_SECONDS: 2.2,
+      DEFAULT_LEVEL_WIND: Object.freeze({
+        maxStrength: 0.65,
+        gustDuration: 5.5,
+        lullDuration: 3.5,
+        alternateDirection: true
+      })
     })
   });
 

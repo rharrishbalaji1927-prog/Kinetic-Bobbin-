@@ -23,6 +23,12 @@
         gearSpeedMultiplier: 1.0,
         ambientIntensity: 0.24,
         spoolCapacity: 140,
+        wind: Object.freeze({
+          maxStrength: 0.45,
+          gustDuration: 5.0,
+          lullDuration: 4.0,
+          alternateDirection: false
+        }),
         seamPattern: Object.freeze({
           id: 'running-stitch',
           name: 'Running Stitch',
@@ -38,6 +44,12 @@
         gearSpeedMultiplier: 1.15,
         ambientIntensity: 0.26,
         spoolCapacity: 135,
+        wind: Object.freeze({
+          maxStrength: 0.65,
+          gustDuration: 5.5,
+          lullDuration: 3.5,
+          alternateDirection: true
+        }),
         seamPattern: Object.freeze({
           id: 'crossover-stitch',
           name: 'Cross-Over Stitch',
@@ -53,6 +65,12 @@
         gearSpeedMultiplier: 1.3,
         ambientIntensity: 0.28,
         spoolCapacity: 130,
+        wind: Object.freeze({
+          maxStrength: 0.85,
+          gustDuration: 6.0,
+          lullDuration: 3.0,
+          alternateDirection: true
+        }),
         seamPattern: Object.freeze({
           id: 'triple-lockstitch',
           name: 'Triple Lockstitch',
@@ -68,6 +86,12 @@
         gearSpeedMultiplier: 1.45,
         ambientIntensity: 0.3,
         spoolCapacity: 125,
+        wind: Object.freeze({
+          maxStrength: 1.05,
+          gustDuration: 6.5,
+          lullDuration: 2.6,
+          alternateDirection: true
+        }),
         seamPattern: Object.freeze({
           id: 'spiral-overlock',
           name: 'Spiral Overlock',
@@ -83,6 +107,12 @@
         gearSpeedMultiplier: 1.6,
         ambientIntensity: 0.34,
         spoolCapacity: 120,
+        wind: Object.freeze({
+          maxStrength: 1.25,
+          gustDuration: 7.0,
+          lullDuration: 2.2,
+          alternateDirection: true
+        }),
         seamPattern: Object.freeze({
           id: 'master-clockwork',
           name: 'Master Clockwork',

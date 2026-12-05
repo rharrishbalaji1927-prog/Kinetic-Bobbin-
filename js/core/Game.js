@@ -25,6 +25,8 @@
       this.inputManager = new ns.InputManager(this.canvasManager);
       this.levelManager = new ns.LevelManager(gameConfig);
       this.bobbin = new ns.Bobbin(config.BOBBIN);
+      this.threadSystem = new ns.ThreadSystem(config.THREAD);
+      this.seamPatternSystem = new ns.SeamPatternSystem(gameConfig);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this.gameLoop = new ns.GameLoop({
@@ -136,7 +138,8 @@
         this.gameState,
         this.levelManager.currentLevelData,
         this.levelManager.totalLevels,
-        this.bobbin
+        this.bobbin,
+        this.seamPatternSystem
       );
     }
 
@@ -173,6 +176,8 @@
       const mouse = this.inputManager.getMouseState();
 
       this.bobbin.updatePhysics(dt, { keyboardDir, mouse });
+      this.threadSystem.update(dt, this.bobbin);
+      this.seamPatternSystem.update(dt, this.threadSystem);
     }
 
     /** @private */
@@ -244,6 +249,8 @@
     _startNewRun() {
       this.levelManager.reset();
       this.bobbin.reset();
+      this.threadSystem.reset();
+      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -251,6 +258,8 @@
     _retryCurrentLevel() {
       this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
       this.bobbin.reset();
+      this.threadSystem.reset();
+      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -259,6 +268,8 @@
       if (this.levelManager.hasNextLevel()) {
         this.levelManager.nextLevel();
         this.bobbin.reset();
+        this.threadSystem.reset();
+        this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -269,6 +280,8 @@
     _returnToMenu() {
       this.levelManager.reset();
       this.bobbin.reset();
+      this.threadSystem.reset();
+      this.seamPatternSystem.loadPatternForLevel(this.levelManager.currentLevelData);
       this.gameState.setState(this._config.STATES.MENU);
     }
 

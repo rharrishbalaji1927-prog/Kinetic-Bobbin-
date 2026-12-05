@@ -16,6 +16,8 @@
       !ns.InputManager ||
       !ns.LevelManager ||
       !ns.Bobbin ||
+      !ns.ThreadSystem ||
+      !ns.SeamPatternSystem ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

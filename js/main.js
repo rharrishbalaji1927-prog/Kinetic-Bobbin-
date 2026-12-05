@@ -21,6 +21,7 @@
       !ns.WindSystem ||
       !ns.MirrorSystem ||
       !ns.TutorialSystem ||
+      !ns.AudioManager ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game
@@ -45,7 +46,9 @@
         stateBadge: document.getElementById('state-badge'),
         stateHeading: document.getElementById('state-heading'),
         stateDescription: document.getElementById('state-description'),
-        primaryActionBtn: document.getElementById('btn-primary-action')
+        primaryActionBtn: document.getElementById('btn-primary-action'),
+        muteBtn: document.getElementById('btn-mute-toggle'),
+        volumeSlider: document.getElementById('volume-slider')
       }
     });
 

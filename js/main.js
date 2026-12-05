@@ -18,6 +18,7 @@
       !ns.Bobbin ||
       !ns.ThreadSystem ||
       !ns.SeamPatternSystem ||
+      !ns.WindSystem ||
       !ns.Renderer ||
       !ns.GameLoop ||
       !ns.Game

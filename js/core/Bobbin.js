@@ -71,11 +71,12 @@
     }
 
     /**
-     * Updates crank input, rotational acceleration, momentum, and friction during PLAYING.
+     * Updates crank input, external wind torque, rotational acceleration, momentum, and friction.
      * @param {number} dt - Delta time in seconds.
      * @param {object} inputData
      * @param {number} [inputData.keyboardDir=0] - -1, 0, or +1 from keyboard input.
      * @param {object} [inputData.mouse] - Mouse state from InputManager.
+     * @param {number} [inputData.externalTorque=0] - External rotational acceleration (e.g. wind).
      */
     updatePhysics(dt, inputData = {}) {
       if (dt <= 0) {
@@ -86,6 +87,7 @@
 
       const keyboardDir = inputData.keyboardDir || 0;
       const mouse = inputData.mouse || null;
+      const externalTorque = inputData.externalTorque || 0;
       let mouseTorque = 0;
 
       if (mouse && mouse.isDown) {
@@ -115,9 +117,10 @@
       const maxAccel = this._physics.ACCELERATION;
       const keyboardAccel = keyboardDir * maxAccel;
       const clampedMouseAccel = Math.max(-maxAccel * 1.5, Math.min(maxAccel * 1.5, mouseTorque));
-      const totalAccel = keyboardAccel + clampedMouseAccel;
+      const playerAccel = keyboardAccel + clampedMouseAccel;
+      const totalAccel = playerAccel + externalTorque;
 
-      this._activeInputDir = totalAccel !== 0 ? Math.sign(totalAccel) : 0;
+      this._activeInputDir = playerAccel !== 0 ? Math.sign(playerAccel) : 0;
 
       // Apply smooth rotational acceleration
       this._angularVelocity += totalAccel * dt;

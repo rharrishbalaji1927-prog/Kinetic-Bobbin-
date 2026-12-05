@@ -28,6 +28,8 @@
       this.threadSystem = new ns.ThreadSystem(config.THREAD);
       this.threadSystem.reset(this.levelManager.currentLevelData.spoolCapacity);
       this.seamPatternSystem = new ns.SeamPatternSystem(gameConfig);
+      this.windSystem = new ns.WindSystem(config.WIND);
+      this.windSystem.reset(this.levelManager.currentLevelData.wind);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this.gameLoop = new ns.GameLoop({
@@ -141,7 +143,8 @@
         this.levelManager.totalLevels,
         this.bobbin,
         this.seamPatternSystem,
-        this.threadSystem
+        this.threadSystem,
+        this.windSystem
       );
     }
 
@@ -177,7 +180,12 @@
       const keyboardDir = (right ? 1 : 0) - (left ? 1 : 0);
       const mouse = this.inputManager.getMouseState();
 
-      this.bobbin.updatePhysics(dt, { keyboardDir, mouse });
+      this.windSystem.update(dt);
+      this.bobbin.updatePhysics(dt, {
+        keyboardDir,
+        mouse,
+        externalTorque: this.windSystem.getTorque()
+      });
       this.threadSystem.update(dt, this.bobbin);
       this.seamPatternSystem.update(dt, this.threadSystem);
 
@@ -260,6 +268,7 @@
       this.bobbin.reset();
       this.threadSystem.reset(levelData.spoolCapacity);
       this.seamPatternSystem.loadPatternForLevel(levelData);
+      this.windSystem.reset(levelData.wind);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -269,6 +278,7 @@
       this.bobbin.reset();
       this.threadSystem.reset(levelData.spoolCapacity);
       this.seamPatternSystem.loadPatternForLevel(levelData);
+      this.windSystem.reset(levelData.wind);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -279,6 +289,7 @@
         this.bobbin.reset();
         this.threadSystem.reset(levelData.spoolCapacity);
         this.seamPatternSystem.loadPatternForLevel(levelData);
+        this.windSystem.reset(levelData.wind);
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -292,6 +303,7 @@
       this.bobbin.reset();
       this.threadSystem.reset(levelData.spoolCapacity);
       this.seamPatternSystem.loadPatternForLevel(levelData);
+      this.windSystem.reset(levelData.wind);
       this.gameState.setState(this._config.STATES.MENU);
     }
 

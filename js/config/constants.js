@@ -150,6 +150,12 @@
       RECEIVER_RADIUS: 18,
       MAX_BOUNCES: 6,
       THREAD_ORIGIN: Object.freeze({ x: 640, y: 428 })
+    }),
+
+    AUDIO: Object.freeze({
+      DEFAULT_VOLUME: 0.5,
+      MIN_COOLDOWN_SEC: 0.06,
+      CRANK_TICK_INTERVAL_RAD: Math.PI / 3
     })
   });
 

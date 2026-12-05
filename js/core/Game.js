@@ -36,6 +36,10 @@
       this.tutorialSystem.reset(this.levelManager.currentLevelNumber);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
+      this._pressureTimeRemaining = null;
+      this._loseReason = 'SPOOL';
+      this._initPressureForLevel(this.levelManager.currentLevelData);
+
       this.gameLoop = new ns.GameLoop({
         maxDeltaTime: config.LOOP.MAX_DELTA_TIME,
         onUpdate: this._update.bind(this),
@@ -150,7 +154,8 @@
         this.threadSystem,
         this.windSystem,
         this.mirrorSystem,
-        this.tutorialSystem
+        this.tutorialSystem,
+        this._pressureTimeRemaining
       );
     }
 
@@ -202,9 +207,17 @@
         seamPatternSystem: this.seamPatternSystem
       });
 
+      if (this._pressureTimeRemaining !== null) {
+        this._pressureTimeRemaining = Math.max(0, this._pressureTimeRemaining - dt);
+      }
+
       if (this.seamPatternSystem.isComplete) {
         this.gameState.setState(this._config.STATES.WIN);
       } else if (this.threadSystem.isSpoolExhausted) {
+        this._loseReason = 'SPOOL';
+        this.gameState.setState(this._config.STATES.LOSE);
+      } else if (this._pressureTimeRemaining !== null && this._pressureTimeRemaining <= 0) {
+        this._loseReason = 'PRESSURE';
         this.gameState.setState(this._config.STATES.LOSE);
       }
     }
@@ -275,27 +288,37 @@
     }
 
     /** @private */
-    _startNewRun() {
-      this.levelManager.reset();
-      const levelData = this.levelManager.currentLevelData;
+    _initPressureForLevel(levelData) {
+      if (levelData && levelData.highPressure && levelData.highPressure.enabled) {
+        this._pressureTimeRemaining = levelData.highPressure.timeLimit;
+      } else {
+        this._pressureTimeRemaining = null;
+      }
+      this._loseReason = 'SPOOL';
+    }
+
+    /** @private */
+    _applyLevelSetup(levelData) {
       this.bobbin.reset();
       this.threadSystem.reset(levelData.spoolCapacity);
       this.seamPatternSystem.loadPatternForLevel(levelData);
       this.windSystem.reset(levelData.wind);
       this.mirrorSystem.loadLevel(levelData);
       this.tutorialSystem.reset(levelData.id);
+      this._initPressureForLevel(levelData);
+    }
+
+    /** @private */
+    _startNewRun() {
+      this.levelManager.reset();
+      this._applyLevelSetup(this.levelManager.currentLevelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
     /** @private */
     _retryCurrentLevel() {
       const levelData = this.levelManager.loadLevel(this.levelManager.currentLevelNumber);
-      this.bobbin.reset();
-      this.threadSystem.reset(levelData.spoolCapacity);
-      this.seamPatternSystem.loadPatternForLevel(levelData);
-      this.windSystem.reset(levelData.wind);
-      this.mirrorSystem.loadLevel(levelData);
-      this.tutorialSystem.reset(levelData.id);
+      this._applyLevelSetup(levelData);
       this.gameState.setState(this._config.STATES.PLAYING);
     }
 
@@ -303,12 +326,7 @@
     _advanceOrReturnToMenu() {
       if (this.levelManager.hasNextLevel()) {
         const levelData = this.levelManager.nextLevel();
-        this.bobbin.reset();
-        this.threadSystem.reset(levelData.spoolCapacity);
-        this.seamPatternSystem.loadPatternForLevel(levelData);
-        this.windSystem.reset(levelData.wind);
-        this.mirrorSystem.loadLevel(levelData);
-        this.tutorialSystem.reset(levelData.id);
+        this._applyLevelSetup(levelData);
         this.gameState.setState(this._config.STATES.PLAYING);
       } else {
         this._returnToMenu();
@@ -318,13 +336,7 @@
     /** @private */
     _returnToMenu() {
       this.levelManager.reset();
-      const levelData = this.levelManager.currentLevelData;
-      this.bobbin.reset();
-      this.threadSystem.reset(levelData.spoolCapacity);
-      this.seamPatternSystem.loadPatternForLevel(levelData);
-      this.windSystem.reset(levelData.wind);
-      this.mirrorSystem.loadLevel(levelData);
-      this.tutorialSystem.reset(levelData.id);
+      this._applyLevelSetup(this.levelManager.currentLevelData);
       this.gameState.setState(this._config.STATES.MENU);
     }
 
@@ -369,10 +381,17 @@
           : 'All 5 workshop mechanisms calibrated cleanly.';
         primaryActionBtn.textContent = hasNext ? 'Next Level' : 'Return to Menu';
       } else if (state === LOSE) {
-        stateBadge.textContent = `LEVEL ${level.id} // SPOOL EXHAUSTED`;
-        stateHeading.textContent = 'SPOOL DEPLETED';
-        stateDescription.textContent =
-          'Thread spool exhausted before completing the seam pattern. Retry to recalibrate.';
+        if (this._loseReason === 'PRESSURE') {
+          stateBadge.textContent = `LEVEL ${level.id} // PRESSURE OVERLOAD`;
+          stateHeading.textContent = 'PRESSURE CRITICAL';
+          stateDescription.textContent =
+            'Workshop pressure peaked before the seam pattern was completed. Retry to recalibrate.';
+        } else {
+          stateBadge.textContent = `LEVEL ${level.id} // SPOOL EXHAUSTED`;
+          stateHeading.textContent = 'SPOOL DEPLETED';
+          stateDescription.textContent =
+            'Thread spool exhausted before completing the seam pattern. Retry to recalibrate.';
+        }
         primaryActionBtn.textContent = 'Retry Level';
       }
     }

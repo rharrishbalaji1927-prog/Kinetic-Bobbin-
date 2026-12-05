@@ -34,6 +34,7 @@
       this.mirrorSystem.loadLevel(this.levelManager.currentLevelData);
       this.tutorialSystem = new ns.TutorialSystem();
       this.tutorialSystem.reset(this.levelManager.currentLevelNumber);
+      this.audioManager = new ns.AudioManager(config.AUDIO);
       this.renderer = new ns.Renderer(this.canvasManager, config);
 
       this._pressureTimeRemaining = null;
@@ -48,6 +49,8 @@
       });
 
       this._onPrimaryActionClick = this._handlePrimaryAction.bind(this);
+      this._onMuteClick = this._handleMuteToggle.bind(this);
+      this._onVolumeInput = this._handleVolumeInput.bind(this);
       this._unsubscribeState = this.gameState.onChange((nextState) => {
         this._handleStateTransition(nextState);
       });
@@ -60,6 +63,13 @@
       if (this._ui && this._ui.primaryActionBtn) {
         this._ui.primaryActionBtn.addEventListener('click', this._onPrimaryActionClick);
       }
+      if (this._ui && this._ui.muteBtn) {
+        this._ui.muteBtn.addEventListener('click', this._onMuteClick);
+      }
+      if (this._ui && this._ui.volumeSlider) {
+        this._ui.volumeSlider.addEventListener('input', this._onVolumeInput);
+      }
+      this._syncAudioUI();
     }
 
     /**
@@ -89,6 +99,7 @@
       this.gameLoop.stop();
       this.inputManager.destroy();
       this.canvasManager.destroy();
+      this.audioManager.destroy();
 
       if (this._unsubscribeState) {
         this._unsubscribeState();
@@ -100,6 +111,12 @@
       }
       if (this._ui && this._ui.primaryActionBtn) {
         this._ui.primaryActionBtn.removeEventListener('click', this._onPrimaryActionClick);
+      }
+      if (this._ui && this._ui.muteBtn) {
+        this._ui.muteBtn.removeEventListener('click', this._onMuteClick);
+      }
+      if (this._ui && this._ui.volumeSlider) {
+        this._ui.volumeSlider.removeEventListener('input', this._onVolumeInput);
       }
     }
 
@@ -115,6 +132,10 @@
         this.bobbin.update(dt);
         this.inputManager.clearFrameState();
         return;
+      }
+
+      if (this.inputManager.consumeKeyPress('m') || this.inputManager.consumeKeyPress('M')) {
+        this._handleMuteToggle();
       }
 
       const { MENU, PLAYING, PAUSED, WIN, LOSE } = this._config.STATES;
@@ -195,13 +216,25 @@
 
       this.windSystem.update(dt);
       this.mirrorSystem.update(dt, this.inputManager);
+      if (this.mirrorSystem.consumeSwitchActivated()) {
+        this.audioManager.playMirrorSwitch();
+      }
+
       this.bobbin.updatePhysics(dt, {
         keyboardDir,
         mouse,
         externalTorque: this.windSystem.getTorque()
       });
       this.threadSystem.update(dt, this.bobbin);
+
+      const prevCompleted = this.seamPatternSystem.completedCount;
       this.seamPatternSystem.update(dt, this.threadSystem, this.mirrorSystem.isAligned);
+      if (this.seamPatternSystem.completedCount > prevCompleted) {
+        this.audioManager.playStitchComplete(this.seamPatternSystem.completedCount);
+      }
+
+      this.audioManager.updatePlaying(dt, this.bobbin, this.threadSystem, this.windSystem);
+
       this.tutorialSystem.update(dt, {
         inputManager: this.inputManager,
         bobbin: this.bobbin,
@@ -267,7 +300,53 @@
      * @private
      */
     _handleStateTransition(nextState) {
+      const { PLAYING, WIN, LOSE } = this._config.STATES;
+      if (nextState !== PLAYING) {
+        this.audioManager.pauseContinuous();
+      }
+      if (nextState === WIN) {
+        this.audioManager.playVictory();
+      } else if (nextState === LOSE) {
+        if (this._loseReason === 'SPOOL') {
+          this.audioManager.playSpoolExhausted();
+        }
+        this.audioManager.playDefeat();
+      }
       this._syncStateOverlay(nextState);
+    }
+
+    /** @private */
+    _handleMuteToggle() {
+      this.audioManager.unlock();
+      this.audioManager.toggleMute();
+      this._syncAudioUI();
+    }
+
+    /** @private */
+    _handleVolumeInput(event) {
+      this.audioManager.unlock();
+      const raw = Number(event.target.value);
+      this.audioManager.setVolume(raw / 100);
+      if (raw > 0 && this.audioManager.isMuted) {
+        this.audioManager.setMuted(false);
+      }
+      this._syncAudioUI();
+    }
+
+    /** @private */
+    _syncAudioUI() {
+      if (!this._ui) {
+        return;
+      }
+      if (this._ui.muteBtn) {
+        const muted = this.audioManager.isMuted;
+        this._ui.muteBtn.textContent = muted ? 'MUTED' : 'SOUND ON';
+        this._ui.muteBtn.classList.toggle('is-muted', muted);
+        this._ui.muteBtn.setAttribute('aria-pressed', String(muted));
+      }
+      if (this._ui.volumeSlider) {
+        this._ui.volumeSlider.value = String(Math.round(this.audioManager.volume * 100));
+      }
     }
 
     /**
@@ -311,6 +390,7 @@
       this.windSystem.reset(levelData.wind);
       this.mirrorSystem.loadLevel(levelData);
       this.tutorialSystem.reset(levelData.id);
+      this.audioManager.resetContinuous();
       this._initPressureForLevel(levelData);
       this._levelIntroTimer = 3.2;
     }

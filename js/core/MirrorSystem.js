@@ -25,6 +25,7 @@
       this._receiver = { x: 940, y: 220 };
       this._threadPath = [];
       this._isAligned = false;
+      this._switchActivated = false;
     }
 
     /**
@@ -84,8 +85,21 @@
       mirror.step = (mirror.step + 1) % 8;
       mirror.targetAngle += this._config.ROTATION_STEP_RAD;
       mirror.switchPulse = 1.0;
+      this._switchActivated = true;
 
       this._recalculatePath();
+      return true;
+    }
+
+    /**
+     * Returns true once if a mirror switch was activated since the last check.
+     * @returns {boolean}
+     */
+    consumeSwitchActivated() {
+      if (!this._switchActivated) {
+        return false;
+      }
+      this._switchActivated = false;
       return true;
     }
 
